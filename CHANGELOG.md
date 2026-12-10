@@ -9,6 +9,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 - Without FPS data, a whitelisted game that exits no longer flips between Active and Idle.
 - On startup the app only adjusts a scheduled task that launches this same executable.
 - Closing the About window with Esc no longer throws.
+- Installer: removed the optional-tasks page (its checkbox rendered clipped); no desktop shortcut, the app lives in the tray and the Start menu.
 
 ### Added
 - `--data-dir` switch: separate settings, sessions and instance (demos, development).

@@ -1,4 +1,4 @@
-; GameOverlay installer (Inno Setup 6).
+﻿; GameOverlay installer (Inno Setup 6).
 ; Build: run build.ps1 in the repository root (publishes, then compiles this script).
 
 #define AppName "GameOverlay"
@@ -36,9 +36,6 @@ ShowLanguageDialog=no
 [Languages]
 Name: "hu"; MessagesFile: "compiler:Languages\Hungarian.isl"
 
-[Tasks]
-Name: "desktopicon"; Description: "Parancsikon az asztalon"; Flags: unchecked
-
 [Files]
 Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\THIRD_PARTY_NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
@@ -46,7 +43,6 @@ Source: "..\THIRD_PARTY_NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\GameOverlay.exe"
 Name: "{group}\{#AppName} eltávolítása"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\{#AppName}"; Filename: "{app}\GameOverlay.exe"; Tasks: desktopicon
 
 [Run]
 ; Scheduled task: start at logon with highest privileges (no UAC prompt).
