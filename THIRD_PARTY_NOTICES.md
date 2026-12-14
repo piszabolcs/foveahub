@@ -1,6 +1,6 @@
 # Third-party notices
 
-GameOverlay bundles or uses the following components.
+FoveaHUB bundles or uses the following components.
 
 ## Intel PresentMon (bundled: tools/PresentMon.exe)
 - Source: https://github.com/GameTechDev/PresentMon
@@ -20,5 +20,5 @@ GameOverlay bundles or uses the following components.
 
 ## PawnIO (not bundled)
 - Source: https://github.com/namazso/PawnIO
-- The kernel driver LibreHardwareMonitor needs for CPU sensors. It is not shipped with GameOverlay; the installer
+- The kernel driver LibreHardwareMonitor needs for CPU sensors. It is not shipped with FoveaHUB; the installer
   only offers to install it with winget (`namazso.PawnIO`) when it is missing.

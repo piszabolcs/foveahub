@@ -2,6 +2,24 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
+## [2.0.0] - 2026-12-14
+
+### Changed
+- Renamed from GameOverlay to FoveaHUB: exe, installer, program and data folders, scheduled task, repository.
+- New look: dark sidebar settings window (Overview, Appearance, Fields, Game detection, Sessions, General, About) with a live preview on sample scenes.
+- The in-game overlay is a card by default: big FPS / 1% LOW / FT numbers, framed frametime graph with the current value, icon rows, "used / total" memory, footer.
+- New logo and tray / app icons.
+- Default field order follows the card: FPS, 1% low, frametime; temperature, load, power, clock.
+
+### Added
+- Every card part can be switched off (background, border, big numbers, icons, graph, graph frame, footer); without the background the v1 outlined text is used.
+- Presets: Default cyan, Monochrome, Amber, Ultra compact, Classic (v1).
+- English UI next to Hungarian; follows the Windows display language, switchable live.
+- Installer in English and Hungarian.
+
+### Migration
+- The installer replaces GameOverlay 1.x (same uninstall entry), stops it and removes its scheduled task and program folder.
+- At first start %APPDATA%\GameOverlay is copied to %APPDATA%\FoveaHUB (the old folder stays). Position, monitors, fields, labels, colours and hotkey are kept; the look switches to the new card.
 ## [1.1.0] - 2026-12-14
 
 ### Added

@@ -1,15 +1,13 @@
 <div align="center">
 
-<img src="docs/assets/logo.png" alt="GameOverlay logo" width="120" />
-
-# GameOverlay
+<img src="docs/assets/logo.png" alt="FoveaHUB logo" width="460" />
 
 **FPS, frametime és hardveradatok játék közben: magától indul, magától felismeri a játékot**
 
 ![.NET](https://img.shields.io/badge/.NET-10-512BD4?style=flat-square&logo=dotnet&logoColor=white)
-![WPF](https://img.shields.io/badge/WPF-Fluent%20dark-0078D4?style=flat-square&logo=windows&logoColor=white)
+![WPF](https://img.shields.io/badge/WPF-dark-0B0F14?style=flat-square&logo=windows&logoColor=22D3EE)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=flat-square&logo=windows11&logoColor=white)
-![Status](https://img.shields.io/badge/status-active-2EA44F?style=flat-square)
+![Languages](https://img.shields.io/badge/UI-HU%20%7C%20EN-22D3EE?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
 
 [Funkciók](#funkciók) · [Képernyőképek](#képernyőképek) · [Architektúra](#architektúra) · [Telepítés](#telepítés)
@@ -17,10 +15,10 @@
 </div>
 
 > [!NOTE]
-> **English summary.** GameOverlay is a Windows tray app that detects a running game on its own and draws FPS, 1% low, frametime and CPU/GPU/RAM load and temperatures as outlined, click-through text on top of it, with no injection into the game process. Every value can be switched on or off, reordered, relabelled and recoloured, and each game session is recorded to CSV and can be reviewed later with FPS and frametime charts. It replaces the FrameView or Afterburner + RTSS combo with one self-starting program that uses about 0.7% CPU.
+> **English summary.** FoveaHUB (formerly GameOverlay) is a Windows tray app that detects a running game on its own and shows FPS, 1% low, frametime, a frametime graph and CPU/GPU/VRAM/RAM data on a click-through card on top of it, with no injection into the game process. Every part of the card (background, border, big numbers, icons, graph, footer) can be switched off, every value can be enabled, reordered, relabelled and recoloured, and the overlay can sit on any monitor on a 3×3 grid. Sessions are recorded to CSV and can be reviewed later. The UI is in Hungarian and English and follows the Windows display language.
 
 <p align="center">
-  <img src="docs/screenshots/01-main.png" alt="Beállítások élő előnézettel" width="900" />
+  <img src="docs/screenshots/01-appearance.png" alt="Megjelenés oldal élő előnézettel" width="900" />
 </p>
 
 ## A probléma
@@ -29,33 +27,40 @@ Játék közben látni akartam az FPS-t és a hőfokokat, de a meglévő eszköz
 
 ## A megoldás
 
-A GameOverlay a Windows-zal együtt indul a tálcán, és figyeli, melyik program renderel. Ha egy program több másodpercig a küszöb feletti FPS-sel fut, és közben a GPU is dolgozik, játéknak veszi, és erős színre vált. Több renderelő program közül az nyer, amelyik a legtöbb saját GPU-munkát végzi, így egy 60 FPS-sel futó chat-app nem veszi el az overlayt a játéktól. Az FPS-t az Intel PresentMon méri, a szenzorokat a LibreHardwareMonitor olvassa; a játék processzébe semmi nem kerül be, ezért anti-cheat szempontból is biztonságos.
+A FoveaHUB a Windows-zal együtt indul a tálcán, és figyeli, melyik program renderel. Ha egy program több másodpercig a küszöb feletti FPS-sel fut, és közben a GPU is dolgozik, játéknak veszi, és megjeleníti rajta a kártyát. Több renderelő program közül az nyer, amelyik a legtöbb saját GPU-munkát végzi, így egy 60 FPS-sel futó chat-app nem veszi el az overlayt a játéktól. Az FPS-t az Intel PresentMon méri, a szenzorokat a LibreHardwareMonitor olvassa; a játék processzébe semmi nem kerül be, ezért anti-cheat szempontból is biztonságos.
+
+A név a *fovea* szóból jön: a recehártya legélesebb pontja, ahová a szem fókuszál.
 
 ## Funkciók
 
-- **Automatikus játékfelismerés.** Fehér- és feketelista, plusz egy beépített lista böngészőkről, launcherekről és rendszerfolyamatokról.
-- **24 kapcsolható mező.** FPS, frametime, 1% és 0.1% low, p99, átlag FPS, GPU/CPU terhelés, hőfok, órajel, fogyasztás, VRAM, RAM, játékidő, pontos idő, frametime grafikon.
-- **Teljes testreszabás élő előnézettel.** Sorrend húzással, saját felirat és szín mezőnként, betűtípus, méret, vastagság, körvonal, átlátszóság, sarok és eltolás. Minden azonnal érvényesül.
-- **Nem ugráló kiírás.** Az értékek fix szélességű cellákban, jobbra igazítva állnak, a szöveg háttér nélküli és körvonalas, világos és sötét háttéren is olvasható.
-- **Visszanézhető játékmenetek.** Minden menet CSV-be kerül (másodpercenkénti értékek és képkockánkénti frametime); a Munkamenetek ablak FPS- és frametime-grafikont, 1% low-t és a legnagyobb akadást mutatja.
-- **Monitor és hely szabadon.** Játék közben a játék monitorán vagy egy kiválasztott monitoron, játék nélkül egy másikon vagy sehol; a helyet egy 3×3-as rácsból választod. Kattintást átenged, nem veszi el a fókuszt, és két eltérő nagyítású monitoron is pontosan illeszkedik.
-- **Indulás UAC ablak nélkül.** Ütemezett feladat emelt joggal; tálcaikon állapotszínnel, globális gyorsbillentyű (alapból Ctrl+Shift+F10).
-- **Kis erőforrásigény.** Mérve 144 FPS-es terhelés mellett: az app 0,7% CPU, a PresentMon 0,08% CPU.
+- **Kártya a játék fölött.** Nagy FPS, 1% LOW és frametime, keretes frametime grafikon az aktuális értékkel, ikonos GPU / CPU / VRAM / RAM sorok, „használt / összes” memória.
+- **Minden része kikapcsolható.** Háttér, keret, nagy számok, ikonok, grafikon, grafikonkeret, lábléc külön kapcsolóval; háttér nélkül körvonalas szöveg marad, közvetlenül a játékon.
+- **Előbeállítások.** Alap cián, Monokróm, Borostyán, Ultra kompakt (egy sor), Klasszikus (a v1 kinézete). Csak a kinézetet állítják, a hely és a mezők maradnak.
+- **24 kapcsolható mező.** FPS, frametime, 1% és 0.1% low, p99, átlag FPS, GPU/CPU terhelés, hőfok, órajel, fogyasztás, VRAM, RAM, játékidő, pontos idő, grafikon. Sorrend húzással, saját felirat és szín mezőnként.
+- **Élő előnézet.** Neon, nappali és sötét mintajeleneten mutatja, hogyan fog kinézni; minden változás azonnal érvényesül.
+- **Monitor és hely.** Játék közben a játék monitorán vagy egy kiválasztott monitoron, játék nélkül egy másikon vagy sehol; a helyet egy 3×3-as rácsból választod.
+- **Magyar és angol felület.** A Windows nyelve szerint indul, a beállításokban újraindítás nélkül átváltható.
+- **Visszanézhető játékmenetek.** Minden menet CSV-be kerül; a Munkamenetek ablak FPS- és frametime-grafikont, 1% low-t és a legnagyobb akadást mutatja.
+- **Indulás UAC ablak nélkül.** Ütemezett feladat emelt joggal, tálcaikon állapottal, globális gyorsbillentyű (alapból Ctrl+Shift+F10).
 
 ## Képernyőképek
 
 <table>
   <tr>
-    <td align="center" width="50%"><img src="docs/screenshots/03-overlay-all-fields.png" alt="Overlay minden mezővel" /><br/><sub>Overlay minden mezővel, világos és sötét háttéren</sub></td>
-    <td align="center" width="50%"><img src="docs/screenshots/04-overlay-custom.png" alt="Egyedi stílus" /><br/><sub>Nagyobb betű, saját szín, egy mező külön színnel, grafikon</sub></td>
+    <td align="center" width="50%"><img src="docs/screenshots/03-overlay-card.png" alt="A kártya" /><br/><sub>Az alap kártya világos és sötét háttéren</sub></td>
+    <td align="center" width="50%"><img src="docs/screenshots/04-overlay-no-background.png" alt="Háttér nélkül" /><br/><sub>Ugyanez háttérpanel nélkül, körvonalas szöveggel</sub></td>
   </tr>
   <tr>
-    <td align="center" width="50%"><img src="docs/screenshots/02-sessions.png" alt="Munkamenetek" /><br/><sub>Munkamenet visszanézése: FPS és frametime grafikon</sub></td>
-    <td align="center" width="50%"><img src="docs/screenshots/05-detection.png" alt="Játékfelismerés" /><br/><sub>Játékfelismerés: küszöbök, fehér- és feketelista</sub></td>
+    <td align="center" width="50%"><img src="docs/screenshots/09-preset-amber.png" alt="Borostyán" /><br/><sub>Borostyán előbeállítás</sub></td>
+    <td align="center" width="50%"><img src="docs/screenshots/10-preset-compact.png" alt="Ultra kompakt" /><br/><sub>Ultra kompakt: minden egy sorban</sub></td>
   </tr>
   <tr>
-    <td align="center" width="50%"><img src="docs/screenshots/06-general.png" alt="Általános" /><br/><sub>Gyorsbillentyű, indítás, állapot</sub></td>
-    <td align="center" width="50%"><img src="docs/screenshots/07-monitor-position.png" alt="Monitor és hely" /><br/><sub>Monitorválasztás játék közben és nélküle, 3×3-as hely</sub></td>
+    <td align="center" width="50%"><img src="docs/screenshots/02-sessions.png" alt="Munkamenetek" /><br/><sub>Munkamenet visszanézése (demó adat)</sub></td>
+    <td align="center" width="50%"><img src="docs/screenshots/06-overview.png" alt="Áttekintés" /><br/><sub>Áttekintés: játék, FPS, hőfokok, mérések állapota</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><img src="docs/screenshots/08-fields.png" alt="Mezők" /><br/><sub>Mezők: be/ki, sorrend, felirat, szín</sub></td>
+    <td align="center" width="50%"><img src="docs/screenshots/07-english.png" alt="English UI" /><br/><sub>Angol felület</sub></td>
   </tr>
 </table>
 
@@ -73,8 +78,9 @@ flowchart LR
     MB["OverlayModelBuilder<br/>4 Hz"]
   end
   subgraph L3["Megjelenítés"]
-    OV["Overlay ablak<br/>kattintás-átengedő"]
+    OV["Overlay kártya<br/>kattintás-átengedő"]
     UI["Beállítások,<br/>Munkamenetek"]
+    LOC["Loc<br/>HU / EN"]
   end
   subgraph L4["Tárolás"]
     SET["settings.json"]
@@ -88,21 +94,22 @@ flowchart LR
   SET --> OV
   UI --> SET
   CSV --> UI
+  LOC --> UI
 ```
 
-A PresentMon külön processzben fut, a kimenetét egy háttérszál olvassa és képkockánként a gyűjtőbe teszi; a szenzorokat egy időzítő másodpercenként frissíti. A felismerés és a kiírás negyed másodpercenként fut a UI szálon, az overlay csak rajzol. A beállítás mentésekor minden réteg újraindítás nélkül átveszi az új értékeket, a munkamenet-író saját háttérszálon dolgozik.
+A PresentMon külön processzben fut, a kimenetét egy háttérszál olvassa és képkockánként a gyűjtőbe teszi; a szenzorokat egy időzítő másodpercenként frissíti. A felismerés és a kiírás negyed másodpercenként fut a UI szálon, az overlay csak rajzol. A beállítás mentésekor minden réteg újraindítás nélkül átveszi az új értékeket, a nyelvváltás az összes nyitott ablakot azonnal frissíti.
 
 ## Technológiák
 
 | Réteg | Technológia |
 |---|---|
 | Nyelv, futtatókörnyezet | C#, .NET 10 (self-contained) |
-| UI | WPF, Fluent dark téma, saját rajzolású overlay és grafikonok |
+| UI | WPF, saját sötét téma, saját rajzolású overlay és grafikonok |
 | FPS mérés | Intel PresentMon 2.6 (mellékelve) |
 | Szenzorok | LibreHardwareMonitorLib 0.9.6, PawnIO driver |
 | Tálcaikon | H.NotifyIcon.Wpf |
 | Beállítások | System.Text.Json |
-| Indítás, telepítés | Windows Feladatütemező, Inno Setup 6 |
+| Indítás, telepítés | Windows Feladatütemező, Inno Setup 6 (magyar és angol) |
 | Tesztek | xUnit |
 
 ## Telepítés
@@ -113,36 +120,37 @@ Előfeltételek: Windows 10 22H2 vagy Windows 11 x64. Forrásból építéshez .
    ```powershell
    .\build.ps1
    ```
-   Lefuttatja a teszteket, elkészíti a self-contained buildet, és létrehozza az `installer\Output\GameOverlay-Setup-<verzió>.exe` fájlt.
-2. Futtasd a telepítőt. Létrehozza az ütemezett feladatot, és ha hiányzik, felajánlja a PawnIO driver telepítését (a CPU-hőfokhoz kell).
+   Lefuttatja a teszteket, elkészíti a self-contained buildet, és létrehozza az `installer\Output\FoveaHUB-Setup-<verzió>.exe` fájlt.
+2. Futtasd a telepítőt. Létrehozza az ütemezett feladatot, és ha hiányzik, felajánlja a PawnIO driver telepítését (a CPU-hőfokhoz kell). Ha a régi GameOverlay 1.x fut, lecseréli: a beállításokat és a munkameneteket az app az első indításkor átmásolja.
 3. Csak a build, telepítő nélkül:
    ```powershell
    .\build.ps1 -NoInstaller
-   .\publish\GameOverlay.exe
+   .\publish\FoveaHUB.exe
    ```
 
 ## Használat
 
-1. Indíts el egy játékot borderless vagy ablakos módban. Kb. 5 másodperc múlva az overlay erős színre vált.
-2. Kattints a tálcaikonra a beállításokhoz: pipáld be, ami kell, és rendezd sorba. Az előnézet és az overlay azonnal frissül.
-3. Ha filmnézés közben zavar a halvány kiírás, a **Megjelenés** fülön a „Monitor játék nélkül” menüben tedd át egy másik monitorra, vagy kapcsold ki. Az **Azonosítás** gomb megmutatja, melyik monitor melyik.
-4. Ha egy játékot nem ismer fel, a **Játékfelismerés** fülön a futó programok listájából tedd fehérlistára.
-5. Játék után a tálcamenü **Munkamenetek** pontjában visszanézheted az FPS-t és a beakadásokat.
+1. Indíts el egy játékot borderless vagy ablakos módban. Kb. 5 másodperc múlva megjelenik a kártya.
+2. Kattints a tálcaikonra a beállításokhoz. A **Megjelenés** oldalon válassz előbeállítást, vagy kapcsold ki, ami nem kell; a **Mezők** oldalon pipáld be és rendezd sorba az értékeket.
+3. Ha filmnézés közben zavar a kiírás, a **Megjelenés** oldalon a „Monitor játék nélkül” menüben tedd át egy másik monitorra, vagy kapcsold ki.
+4. Ha egy játékot nem ismer fel, a **Játékfelismerés** oldalon a futó programok listájából tedd fehérlistára.
+5. Játék után a **Munkamenetek** ablakban visszanézheted az FPS-t és a beakadásokat.
 
-Fejlesztői kapcsolók: `--no-elevate`, `--data-dir <mappa>`, `--diag <fájl>`, `--snapshot <mappa>`, `--ui-snapshot <mappa> [mp]`.
+Fejlesztői kapcsolók: `--no-elevate`, `--data-dir <mappa>`, `--diag <fájl>`, `--snapshot <mappa>`, `--ui-snapshot <mappa> [mp]`, `--export-icons <mappa>`.
 
 ## Mappaszerkezet
 
 ```text
-GameOverlay/
-├── src/GameOverlay/
+FoveaHUB/
+├── src/FoveaHUB/
 │   ├── Collection/      # PresentMon és szenzorok olvasása
 │   ├── Detection/       # statisztika, játékfelismerés, overlay-modell
-│   ├── Overlay/         # átlátszó ablak és körvonalas rajzolás
-│   ├── Settings/        # beállítások, mezőkatalógus, tálca, gyorsbillentyű
+│   ├── Overlay/         # átlátszó ablak, kártya rajzolása, monitorok
+│   ├── Settings/        # beállítások, mezőkatalógus, előbeállítások, tálca
 │   ├── Logging/         # munkamenet-rögzítés CSV-be
 │   ├── Startup/         # ütemezett feladat
-│   ├── UI/              # beállítások, munkamenetek, névjegy
+│   ├── Infrastructure/  # nyelv (Loc, Strings), adatköltöztetés, napló
+│   ├── UI/              # beállítások, munkamenetek, téma, logó
 │   └── tools/           # PresentMon.exe és licence
 ├── tests/               # xUnit tesztek
 ├── installer/           # Inno Setup szkript
@@ -153,8 +161,8 @@ GameOverlay/
 ## Tervek
 
 - [ ] Játékonkénti profilok (külön pozíció, szín, mezők)
+- [ ] Figyelmeztető színek küszöb felett (pl. 90 °C)
 - [ ] Ventilátor-fordulatszámok
-- [ ] Kisebb memóriaigény (a working set most kb. 190 MB, a saját memória 124 MB)
 - [ ] Munkamenetek összehasonlítása egy grafikonon
 
 ## Licenc
