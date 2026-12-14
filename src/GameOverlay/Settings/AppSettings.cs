@@ -1,6 +1,7 @@
-namespace GameOverlay.Settings;
+﻿namespace GameOverlay.Settings;
 
-public enum Corner { TopLeft, TopRight, BottomLeft, BottomRight }
+/// <summary>Position on the 3×3 grid. The first four keep their v1.0 names so old settings.json files load unchanged.</summary>
+public enum Corner { TopLeft, TopRight, BottomLeft, BottomRight, TopCenter, MiddleLeft, Center, MiddleRight, BottomCenter }
 public enum OverlayLayout { Rows, SingleLine }
 
 /// <summary>Root of settings.json. Every threshold and appearance value lives here.</summary>
@@ -35,6 +36,10 @@ public sealed class AppearanceSettings
     /// <summary>Opacity of the small labels (e.g. "1%", group titles) relative to the values.</summary>
     public double LabelOpacity { get; set; } = 0.7;
     public bool ShowWhenIdle { get; set; } = true;
+    /// <summary>While a game runs: "game" (the monitor of the game window) or a monitor device name (\\.\DISPLAY2).</summary>
+    public string ActiveMonitor { get; set; } = MonitorChoice.Game;
+    /// <summary>Without a game: "primary" or a monitor device name. Hidden entirely when ShowWhenIdle is false.</summary>
+    public string IdleMonitor { get; set; } = MonitorChoice.Primary;
     public int GraphWidthPx { get; set; } = 220;
     public int GraphHeightPx { get; set; } = 48;
     public int GraphSeconds { get; set; } = 5;
@@ -87,4 +92,9 @@ public sealed class RecordingSettings
     public bool Enabled { get; set; } = true;
     public bool SaveFrames { get; set; } = true;
     public int RetentionDays { get; set; } = 30;
+}
+
+public static class MonitorChoice
+{
+    public const string Game = "game", Primary = "primary";
 }

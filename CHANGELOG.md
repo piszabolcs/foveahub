@@ -2,6 +2,16 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
+## [1.1.0] - 2026-12-14
+
+### Added
+- Monitor choice, separately while a game runs (the game's monitor or a fixed one) and without a game (primary, a fixed one, or hidden).
+- Position on a 3×3 grid (corners, edge centres, centre) instead of four corners; old settings keep their corner.
+- Identify button: shows each monitor's number for 2.5 s; monitors are listed by their EDID name and resolution.
+
+### Changed
+- The preview's in-game / no-game switch moved above the preview, and the preview shows the chosen grid position.
+
 ## [1.0.1] - 2026-12-10
 
 ### Fixed

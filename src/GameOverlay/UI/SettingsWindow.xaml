@@ -1,4 +1,4 @@
-<Window x:Class="GameOverlay.UI.SettingsWindow"
+﻿<Window x:Class="GameOverlay.UI.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ui="clr-namespace:GameOverlay.UI"
@@ -31,6 +31,31 @@
             <Setter Property="Height" Value="24" />
             <Setter Property="FontSize" Value="10" />
             <Setter Property="Margin" Value="2,0,0,0" />
+        </Style>
+
+        <!-- One cell of the 3×3 position grid: a small rounded square, accent-filled when selected. -->
+        <Style x:Key="CellRadio" TargetType="RadioButton">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Margin" Value="2" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="b" CornerRadius="4" Background="#2A2E35" BorderBrush="#3A3F48" BorderThickness="1">
+                            <Ellipse x:Name="dot" Width="6" Height="6" Fill="#6B7380" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Accent}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="{StaticResource Accent}" />
+                                <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Accent}" />
+                                <Setter TargetName="dot" Property="Fill" Value="#0B2614" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
 
         <DataTemplate x:Key="FieldTemplate" DataType="{x:Type ui:FieldRow}">
@@ -128,7 +153,15 @@
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
 
-                        <!-- Live preview on a game-like background -->
+                        <!-- Live preview on a game-like background; the state switch sits above it so it never covers the overlay -->
+                        <StackPanel>
+                        <DockPanel Margin="0,0,0,6">
+                            <TextBlock Text="Előnézet" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <RadioButton x:Name="PreviewActive" Content="Játék közben" IsChecked="True" Margin="0,0,8,0" GroupName="pv" />
+                                <RadioButton x:Name="PreviewIdle" Content="Játék nélkül" GroupName="pv" />
+                            </StackPanel>
+                        </DockPanel>
                         <Border CornerRadius="8" ClipToBounds="True" Height="230" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1">
                             <Border.Background>
                                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
@@ -140,12 +173,9 @@
                             </Border.Background>
                             <Grid>
                                 <ov:OverlayView x:Name="Preview" Margin="10" />
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="8">
-                                    <RadioButton x:Name="PreviewActive" Content="Játék közben" IsChecked="True" Margin="0,0,8,0" Foreground="White" GroupName="pv" />
-                                    <RadioButton x:Name="PreviewIdle" Content="Játék nélkül" Foreground="White" GroupName="pv" />
-                                </StackPanel>
                             </Grid>
                         </Border>
+                        </StackPanel>
 
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,10,0,0">
                             <StackPanel x:Name="AppearancePanel" Margin="0,0,8,0">
@@ -231,10 +261,10 @@
                                 <TextBlock Text="Elrendezés és hely" Style="{StaticResource SectionTitle}" />
                                 <Grid>
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="140" /><ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" MinWidth="140" /><ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <Grid.RowDefinitions>
-                                        <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
+                                        <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
                                     </Grid.RowDefinitions>
                                     <TextBlock Text="Elrendezés" Style="{StaticResource FormLabel}" />
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,4">
@@ -243,15 +273,28 @@
                                         <RadioButton Content="Minden egy sorban" GroupName="layout"
                                                      IsChecked="{Binding Appearance.Layout, Converter={StaticResource EnumMatch}, ConverterParameter=SingleLine}" />
                                     </StackPanel>
-                                    <TextBlock Grid.Row="1" Text="Sarok" Style="{StaticResource FormLabel}" />
-                                    <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,4">
-                                        <RadioButton Content="Bal fent" GroupName="corner" Margin="0,0,12,0" IsChecked="{Binding Appearance.Corner, Converter={StaticResource EnumMatch}, ConverterParameter=TopLeft}" />
-                                        <RadioButton Content="Jobb fent" GroupName="corner" Margin="0,0,12,0" IsChecked="{Binding Appearance.Corner, Converter={StaticResource EnumMatch}, ConverterParameter=TopRight}" />
-                                        <RadioButton Content="Bal lent" GroupName="corner" Margin="0,0,12,0" IsChecked="{Binding Appearance.Corner, Converter={StaticResource EnumMatch}, ConverterParameter=BottomLeft}" />
-                                        <RadioButton Content="Jobb lent" GroupName="corner" IsChecked="{Binding Appearance.Corner, Converter={StaticResource EnumMatch}, ConverterParameter=BottomRight}" />
+
+                                    <TextBlock Grid.Row="1" Text="Monitor játék közben" Style="{StaticResource FormLabel}" />
+                                    <ComboBox x:Name="ActiveMonitorCombo" Grid.Row="1" Grid.Column="1" Margin="0,3" DisplayMemberPath="Text"
+                                              SelectionChanged="ActiveMonitorCombo_SelectionChanged" />
+                                    <TextBlock Grid.Row="2" Text="Monitor játék nélkül" Style="{StaticResource FormLabel}" />
+                                    <DockPanel Grid.Row="2" Grid.Column="1" Margin="0,3">
+                                        <Button DockPanel.Dock="Right" Content="Azonosítás" Click="Identify_Click" Margin="8,0,0,0"
+                                                ToolTip="Minden monitoron megjelenik a sorszáma" />
+                                        <ComboBox x:Name="IdleMonitorCombo" DisplayMemberPath="Text" SelectionChanged="IdleMonitorCombo_SelectionChanged" />
+                                    </DockPanel>
+
+                                    <TextBlock Grid.Row="3" Text="Hely a monitoron" Style="{StaticResource FormLabel}" VerticalAlignment="Top" Margin="0,8,12,0" />
+                                    <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Margin="0,6">
+                                        <Border BorderBrush="{StaticResource PanelBorder}" BorderThickness="1" CornerRadius="6" Padding="4" Background="#101215">
+                                            <UniformGrid x:Name="PositionGrid" Rows="3" Columns="3" Width="132" Height="84" />
+                                        </Border>
+                                        <TextBlock Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="12,0,0,0" MaxWidth="260"
+                                                   Text="Kattints arra a pontra, ahol a kiírást látni szeretnéd. Az eltolás a széltől befelé számít, középen nincs hatása." />
                                     </StackPanel>
-                                    <TextBlock Grid.Row="2" Text="Eltolás (px)" Style="{StaticResource FormLabel}" />
-                                    <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Margin="0,4">
+
+                                    <TextBlock Grid.Row="4" Text="Eltolás (px)" Style="{StaticResource FormLabel}" />
+                                    <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Margin="0,4">
                                         <TextBlock Text="X" VerticalAlignment="Center" Margin="0,0,6,0" />
                                         <TextBox Width="70" MinHeight="0" Padding="6,3">
                                             <TextBox.Text>
@@ -269,8 +312,6 @@
                                             </TextBox.Text>
                                         </TextBox>
                                     </StackPanel>
-                                    <CheckBox Grid.Row="3" Grid.Column="1" Margin="0,4" Content="Játék nélkül is látszik (halványan, hardveradatokkal)"
-                                              IsChecked="{Binding Appearance.ShowWhenIdle}" />
                                 </Grid>
 
                                 <TextBlock Text="Grafikon és mértékegység" Style="{StaticResource SectionTitle}" />

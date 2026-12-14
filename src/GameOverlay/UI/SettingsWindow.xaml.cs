@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
@@ -41,6 +41,7 @@ public partial class SettingsWindow : Window
         FontCombo.ItemsSource = Fonts.SystemFontFamilies.Select(f => f.Source).OrderBy(x => x).ToList();
         WeightCombo.ItemsSource = new[] { "Light", "Normal", "Medium", "SemiBold", "Bold", "ExtraBold", "Black" };
         BuiltInText.Text = string.Join(", ", FieldCatalog.BuiltInBlacklist);
+        BuildPositionGrid();
         WhiteList.ItemsSource = _white;
         BlackList.ItemsSource = _black;
 
@@ -76,6 +77,9 @@ public partial class SettingsWindow : Window
         _black.Clear(); foreach (var b in _s.Detection.Blacklist) _black.Add(b);
         HotkeyBox.Text = HotkeyService.Describe(_s.Hotkey);
         (_s.General.MemoryUnit == "MB" ? UnitMb : UnitGb).IsChecked = true;
+        LoadMonitorChoices();
+        foreach (var rb in PositionGrid.Children.OfType<RadioButton>())
+            rb.IsChecked = (Corner)rb.Tag == _s.Appearance.Corner;
         _loading = false;
         UpdatePreview();
     }
@@ -217,7 +221,82 @@ public partial class SettingsWindow : Window
             model = model with { Values = v };
         }
         Preview.SetModel(model, _s);
+
+        // Show the overlay at the chosen grid point inside the preview box.
+        var (col, row) = Overlay.OverlayPlacement.Cell(_s.Appearance.Corner);
+        Preview.HorizontalAlignment = col == 0 ? HorizontalAlignment.Left : col == 1 ? HorizontalAlignment.Center : HorizontalAlignment.Right;
+        Preview.VerticalAlignment = row == 0 ? VerticalAlignment.Top : row == 1 ? VerticalAlignment.Center : VerticalAlignment.Bottom;
     }
+
+    // ------------------------------------------------------------------ monitor and position
+
+    private sealed record Choice(string Text, string Value);
+    private const string Hidden = "hidden";
+
+    private void BuildPositionGrid()
+    {
+        var names = new Dictionary<Corner, string>
+        {
+            [Corner.TopLeft] = "Bal fent", [Corner.TopCenter] = "Fent középen", [Corner.TopRight] = "Jobb fent",
+            [Corner.MiddleLeft] = "Bal oldalt középen", [Corner.Center] = "Középen", [Corner.MiddleRight] = "Jobb oldalt középen",
+            [Corner.BottomLeft] = "Bal lent", [Corner.BottomCenter] = "Lent középen", [Corner.BottomRight] = "Jobb lent",
+        };
+        for (int row = 0; row < 3; row++)
+            for (int col = 0; col < 3; col++)
+            {
+                var corner = Overlay.OverlayPlacement.FromCell(col, row);
+                var rb = new RadioButton { Style = (Style)FindResource("CellRadio"), GroupName = "position", Tag = corner, ToolTip = names[corner] };
+                rb.Checked += (_, _) =>
+                {
+                    if (_loading) return;
+                    _s.Appearance.Corner = corner;
+                };
+                PositionGrid.Children.Add(rb);
+            }
+    }
+
+    private void LoadMonitorChoices()
+    {
+        var monitors = Overlay.Monitors.All();
+        var a = _s.Appearance;
+
+        var active = new List<Choice> { new("A játék monitorán", MonitorChoice.Game) };
+        active.AddRange(monitors.Select(m => new Choice(m.Label, m.DeviceName)));
+        if (a.ActiveMonitor != MonitorChoice.Game && !active.Any(x => x.Value == a.ActiveMonitor))
+            active.Add(new Choice($"{a.ActiveMonitor} (nincs csatlakoztatva, a fő monitort használja)", a.ActiveMonitor));
+        ActiveMonitorCombo.ItemsSource = active;
+        ActiveMonitorCombo.SelectedItem = active.First(x => x.Value == a.ActiveMonitor);
+
+        var idle = new List<Choice> { new("A fő monitoron", MonitorChoice.Primary) };
+        idle.AddRange(monitors.Select(m => new Choice(m.Label, m.DeviceName)));
+        idle.Add(new Choice("Ne látszódjon", Hidden));
+        if (a.IdleMonitor != MonitorChoice.Primary && !idle.Any(x => x.Value == a.IdleMonitor))
+            idle.Insert(idle.Count - 1, new Choice($"{a.IdleMonitor} (nincs csatlakoztatva, a fő monitort használja)", a.IdleMonitor));
+        IdleMonitorCombo.ItemsSource = idle;
+        IdleMonitorCombo.SelectedItem = a.ShowWhenIdle ? idle.First(x => x.Value == a.IdleMonitor) : idle.Last();
+    }
+
+    private void ActiveMonitorCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || ActiveMonitorCombo.SelectedItem is not Choice c) return;
+        _s.Appearance.ActiveMonitor = c.Value;
+    }
+
+    private void IdleMonitorCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || IdleMonitorCombo.SelectedItem is not Choice c) return;
+        if (c.Value == Hidden)
+        {
+            _s.Appearance.ShowWhenIdle = false;
+        }
+        else
+        {
+            _s.Appearance.ShowWhenIdle = true;
+            _s.Appearance.IdleMonitor = c.Value;
+        }
+    }
+
+    private void Identify_Click(object sender, RoutedEventArgs e) => IdentifyWindow.ShowAll();
 
     private static readonly SensorSnapshot SampleSensors = new()
     {

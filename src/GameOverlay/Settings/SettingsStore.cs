@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using GameOverlay.Infrastructure;
@@ -107,6 +107,9 @@ public sealed class SettingsStore
         a.GraphSeconds = Math.Clamp(a.GraphSeconds, 1, 10);
         a.FontFamily = string.IsNullOrWhiteSpace(a.FontFamily) ? "Segoe UI" : a.FontFamily;
         a.FontWeight = string.IsNullOrWhiteSpace(a.FontWeight) ? "SemiBold" : a.FontWeight;
+        a.ActiveMonitor = string.IsNullOrWhiteSpace(a.ActiveMonitor) ? MonitorChoice.Game : a.ActiveMonitor;
+        a.IdleMonitor = string.IsNullOrWhiteSpace(a.IdleMonitor) ? MonitorChoice.Primary : a.IdleMonitor;
+        if (!Enum.IsDefined(a.Corner)) a.Corner = Corner.TopLeft;
 
         var d = s.Detection;
         d.FpsThreshold = Math.Clamp(d.FpsThreshold, 1, 1000);

@@ -38,7 +38,7 @@ A GameOverlay a Windows-zal együtt indul a tálcán, és figyeli, melyik progra
 - **Teljes testreszabás élő előnézettel.** Sorrend húzással, saját felirat és szín mezőnként, betűtípus, méret, vastagság, körvonal, átlátszóság, sarok és eltolás. Minden azonnal érvényesül.
 - **Nem ugráló kiírás.** Az értékek fix szélességű cellákban, jobbra igazítva állnak, a szöveg háttér nélküli és körvonalas, világos és sötét háttéren is olvasható.
 - **Visszanézhető játékmenetek.** Minden menet CSV-be kerül (másodpercenkénti értékek és képkockánkénti frametime); a Munkamenetek ablak FPS- és frametime-grafikont, 1% low-t és a legnagyobb akadást mutatja.
-- **Kattintást átengedő overlay a játék monitorán.** Nem veszi el a fókuszt, per-monitor DPI-t kezel, borderless teljes képernyőn a tálcát is lefedi.
+- **Monitor és hely szabadon.** Játék közben a játék monitorán vagy egy kiválasztott monitoron, játék nélkül egy másikon vagy sehol; a helyet egy 3×3-as rácsból választod. Kattintást átenged, nem veszi el a fókuszt, és két eltérő nagyítású monitoron is pontosan illeszkedik.
 - **Indulás UAC ablak nélkül.** Ütemezett feladat emelt joggal; tálcaikon állapotszínnel, globális gyorsbillentyű (alapból Ctrl+Shift+F10).
 - **Kis erőforrásigény.** Mérve 144 FPS-es terhelés mellett: az app 0,7% CPU, a PresentMon 0,08% CPU.
 
@@ -55,7 +55,7 @@ A GameOverlay a Windows-zal együtt indul a tálcán, és figyeli, melyik progra
   </tr>
   <tr>
     <td align="center" width="50%"><img src="docs/screenshots/06-general.png" alt="Általános" /><br/><sub>Gyorsbillentyű, indítás, állapot</sub></td>
-    <td></td>
+    <td align="center" width="50%"><img src="docs/screenshots/07-monitor-position.png" alt="Monitor és hely" /><br/><sub>Monitorválasztás játék közben és nélküle, 3×3-as hely</sub></td>
   </tr>
 </table>
 
@@ -125,8 +125,9 @@ Előfeltételek: Windows 10 22H2 vagy Windows 11 x64. Forrásból építéshez .
 
 1. Indíts el egy játékot borderless vagy ablakos módban. Kb. 5 másodperc múlva az overlay erős színre vált.
 2. Kattints a tálcaikonra a beállításokhoz: pipáld be, ami kell, és rendezd sorba. Az előnézet és az overlay azonnal frissül.
-3. Ha egy játékot nem ismer fel, a **Játékfelismerés** fülön a futó programok listájából tedd fehérlistára.
-4. Játék után a tálcamenü **Munkamenetek** pontjában visszanézheted az FPS-t és a beakadásokat.
+3. Ha filmnézés közben zavar a halvány kiírás, a **Megjelenés** fülön a „Monitor játék nélkül” menüben tedd át egy másik monitorra, vagy kapcsold ki. Az **Azonosítás** gomb megmutatja, melyik monitor melyik.
+4. Ha egy játékot nem ismer fel, a **Játékfelismerés** fülön a futó programok listájából tedd fehérlistára.
+5. Játék után a tálcamenü **Munkamenetek** pontjában visszanézheted az FPS-t és a beakadásokat.
 
 Fejlesztői kapcsolók: `--no-elevate`, `--data-dir <mappa>`, `--diag <fájl>`, `--snapshot <mappa>`, `--ui-snapshot <mappa> [mp]`.
 

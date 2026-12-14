@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
 using GameOverlay.Detection;
@@ -87,27 +87,34 @@ public sealed class OverlayWindow : Window
     private void Reposition(bool force)
     {
         if (_hwnd == IntPtr.Zero || _settings is null || !IsVisible) return;
+        var a = _settings.Appearance;
+        bool active = _lastModel?.State == OverlayState.Active;
 
-        var monitor = _targetWindow != IntPtr.Zero
-            ? Win32.MonitorFromWindow(_targetWindow, Win32.MONITOR_DEFAULTTONEAREST)
-            : Win32.MonitorFromPoint(default, Win32.MONITOR_DEFAULTTOPRIMARY);
-        var mi = Win32.MonitorInfo(monitor) ?? Win32.MonitorInfo(Win32.MonitorFromPoint(default, Win32.MONITOR_DEFAULTTOPRIMARY));
-        if (mi is null) return;
+        // Target monitor: while a game runs, the game's monitor or a chosen one; without a game, a chosen one or the primary.
+        // A chosen monitor that is no longer connected falls back to the primary.
+        MonitorDesc? target;
+        IntPtr gameMonitor = _targetWindow != IntPtr.Zero ? Win32.MonitorFromWindow(_targetWindow, Win32.MONITOR_DEFAULTTONEAREST) : IntPtr.Zero;
+        if (active)
+            target = a.ActiveMonitor == MonitorChoice.Game
+                ? (gameMonitor != IntPtr.Zero ? Monitors.FromHandle(gameMonitor) : null)
+                : Monitors.Find(a.ActiveMonitor);
+        else
+            target = a.IdleMonitor == MonitorChoice.Primary ? null : Monitors.Find(a.IdleMonitor);
+        target ??= Monitors.Primary();
+        if (target is null) return;
 
         // A borderless fullscreen game covers the taskbar: then the whole monitor is the area, otherwise the work area.
-        var area = mi.Value.rcWork;
-        if (_targetWindow != IntPtr.Zero && Win32.GetWindowRect(_targetWindow, out var gr))
+        var area = target.WorkArea;
+        if (target.Handle == gameMonitor && Win32.GetWindowRect(_targetWindow, out var gr))
         {
-            var m = mi.Value.rcMonitor;
+            var m = target.Bounds;
             if (gr.Left <= m.Left && gr.Top <= m.Top && gr.Right >= m.Right && gr.Bottom >= m.Bottom) area = m;
         }
 
         if (!Win32.GetWindowRect(_hwnd, out var own)) return;
         var scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
-        var a = _settings.Appearance;
         int ox = (int)Math.Round(a.OffsetX * scale), oy = (int)Math.Round(a.OffsetY * scale);
-        int x = a.Corner is Corner.TopLeft or Corner.BottomLeft ? area.Left + ox : area.Right - own.Width - ox;
-        int y = a.Corner is Corner.TopLeft or Corner.TopRight ? area.Top + oy : area.Bottom - own.Height - oy;
+        var (x, y) = OverlayPlacement.Compute(area.Left, area.Top, area.Width, area.Height, own.Width, own.Height, a.Corner, ox, oy);
 
         if (!force && (x, y) == _lastPos) return;
         _lastPos = (x, y);

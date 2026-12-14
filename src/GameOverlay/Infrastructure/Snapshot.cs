@@ -33,6 +33,17 @@ public static class Snapshot
             tabs.SelectedIndex = i;
             await Task.Delay(1500);
             await CaptureScreen(settings, Path.Combine(dir, $"settings_{i}.png"));
+            if (i == 0 && settings.FindName("AppearancePanel") is FrameworkElement panel && panel.Parent is System.Windows.Controls.ScrollViewer sv)
+            {
+                sv.ScrollToEnd();
+                await Task.Delay(800);
+                await CaptureScreen(settings, Path.Combine(dir, "settings_0_bottom.png"));
+            }
+        }
+        foreach (var (w, n) in UI.IdentifyWindow.ShowAll().Select((w, n) => (w, n)))
+        {
+            await Task.Delay(400);
+            await CaptureScreen(w, Path.Combine(dir, $"identify_{n}.png"));
         }
         settings.Close();
         app.ShowSessions();
