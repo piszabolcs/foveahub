@@ -28,8 +28,10 @@ public sealed class SettingsStoreTests : IDisposable
         Assert.Equal(11, s.Appearance.FontSizePt);
         Assert.True(s.Appearance.ShowBackground);
         Assert.Equal("auto", s.General.Language);
-        Assert.Equal(14, s.Groups.SelectMany(g => g.Fields).Count(f => f.Enabled));
-        Assert.Equal(["fps", "graph", "gpu", "cpu", "vram", "ram", "misc"], s.Groups.Select(g => g.Id));
+        Assert.Equal("auto", s.General.GpuSelection);
+        Assert.True(s.Ai.Enabled);
+        Assert.Equal(20, s.Groups.SelectMany(g => g.Fields).Count(f => f.Enabled)); // 14 card + 6 AI mode
+        Assert.Equal(["fps", "graph", "ai", "gpu", "cpu", "vram", "ram", "misc"], s.Groups.Select(g => g.Id));
     }
 
     [Fact]
@@ -86,6 +88,28 @@ public sealed class SettingsStoreTests : IDisposable
     }
 
     [Fact]
+    public void V2_0_file_gets_the_ai_group_after_the_graph_and_keeps_everything_else()
+    {
+        File.WriteAllText(PathJson, """
+            { "schemaVersion": 2,
+              "appearance": { "corner": "middleLeft", "backgroundOpacity": 1 },
+              "groups": [
+                { "id": "fps", "title": "FPS", "fields": [ { "id": "fps", "enabled": true } ] },
+                { "id": "graph", "title": "", "fields": [ { "id": "graph", "enabled": true } ] },
+                { "id": "gpu", "title": "GPU", "fields": [ { "id": "gputemp", "enabled": false } ] },
+                { "id": "misc", "title": "", "fields": [ { "id": "clock", "enabled": true } ] } ] }
+            """);
+        var s = new SettingsStore(PathJson).Load();
+        Assert.Equal(Corner.MiddleLeft, s.Appearance.Corner);
+        Assert.Equal(1, s.Appearance.BackgroundOpacity);
+        Assert.Equal(["fps", "graph", "ai", "gpu", "cpu", "vram", "ram", "misc"], s.Groups.Select(g => g.Id)); // missing ones after their predecessor
+        Assert.False(s.Groups.First(g => g.Id == "gpu").Fields.First(f => f.Id == F.GpuTemp).Enabled);
+        Assert.True(s.Groups.First(g => g.Id == "ai").Fields.First(f => f.Id == F.AiModel).Enabled);
+        Assert.Equal("auto", s.General.GpuSelection);
+        Assert.Contains("ollama.exe", s.Ai.Processes);
+    }
+
+    [Fact]
     public void V1_file_gets_the_new_look_but_keeps_position_monitors_and_fields()
     {
         File.WriteAllText(PathJson, """
@@ -109,7 +133,7 @@ public sealed class SettingsStoreTests : IDisposable
         Assert.True(a.ShowBackground);
         Assert.Equal("F9", s.Hotkey.Key);
 
-        Assert.Equal(["fps", "graph", "gpu", "cpu", "vram", "ram", "misc"], s.Groups.Select(g => g.Id));
+        Assert.Equal(["fps", "graph", "ai", "gpu", "cpu", "vram", "ram", "misc"], s.Groups.Select(g => g.Id));
         var fps = s.Groups.First(g => g.Id == "fps").Fields;
         Assert.Equal([F.Fps, F.Low1, F.Frametime], fps.Take(3).Select(f => f.Id)); // card order
         Assert.True(fps.First(f => f.Id == F.Low01).Enabled);

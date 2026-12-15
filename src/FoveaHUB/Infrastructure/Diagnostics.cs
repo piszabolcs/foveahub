@@ -41,7 +41,14 @@ public static class Diagnostics
         var s = hw.Latest;
         sb.AppendLine("== Snapshot ==");
         foreach (var p in typeof(SensorSnapshot).GetProperties())
-            sb.AppendLine($"   {p.Name,-20} {p.GetValue(s) ?? "null"}");
+        {
+            var v = p.GetValue(s);
+            if (v is IEnumerable<GpuProcess> procs)
+                v = string.Join(", ", procs.Take(8).Select(x => $"{x.Name} {x.DedicatedMb:0} MB {x.LoadPct:0}%"));
+            sb.AppendLine($"   {p.Name,-20} {v ?? "null"}");
+        }
+        sb.AppendLine("== GPUs ==");
+        foreach (var g in hw.Gpus) sb.AppendLine($"   {g.Id,-16} {g.Name}{(g.Integrated ? " (integrated)" : "")}");
 
         File.WriteAllText(outFile, sb.ToString(), Encoding.UTF8);
     }

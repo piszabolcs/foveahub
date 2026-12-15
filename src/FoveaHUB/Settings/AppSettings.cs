@@ -16,6 +16,7 @@ public sealed class AppSettings
     public HotkeySettings Hotkey { get; set; } = new();
     public GeneralSettings General { get; set; } = new();
     public RecordingSettings Recording { get; set; } = new();
+    public AiSettings Ai { get; set; } = new();
 }
 
 public sealed class AppearanceSettings
@@ -142,7 +143,29 @@ public sealed class GeneralSettings
     public string Language { get; set; } = "auto";
     /// <summary>"MB" or "GB" for VRAM.</summary>
     public string MemoryUnit { get; set; } = "GB";
+    /// <summary>"auto" (busiest dedicated GPU) or a LibreHardwareMonitor GPU identifier such as "/gpu-nvidia/0".</summary>
+    public string GpuSelection { get; set; } = "auto";
     public bool FirstRunDone { get; set; }
+}
+
+/// <summary>AI mode: a card of its own while a local model runs on the GPU (and no game does).</summary>
+public sealed class AiSettings
+{
+    public bool Enabled { get; set; } = true;
+    /// <summary>A process counts as AI work from this much dedicated video memory...</summary>
+    public double MinVramGb { get; set; } = 1.0;
+    /// <summary>...while the GPU is at least this busy, or right away when it is a known AI program.</summary>
+    public double MinGpuLoadPct { get; set; } = 30;
+    /// <summary>Known AI programs (exe names). They switch AI mode on by their video memory alone.</summary>
+    public List<string> Processes { get; set; } = [.. DefaultProcesses];
+    /// <summary>Ask Ollama (127.0.0.1:11434) and LM Studio (127.0.0.1:1234) which model is loaded.</summary>
+    public bool QueryModelServers { get; set; } = true;
+
+    public static readonly string[] DefaultProcesses =
+    [
+        "ollama.exe", "ollama_llama_server.exe", "llama-server.exe", "llama-cli.exe", "LM Studio.exe", "lms.exe",
+        "koboldcpp.exe", "jan.exe", "GPT4All.exe", "python.exe", "pythonw.exe", "invokeai.exe", "text-generation-launcher.exe",
+    ];
 }
 
 public sealed class RecordingSettings

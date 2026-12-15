@@ -16,6 +16,14 @@ public sealed record OverlayModel
     public string? FpsNotice { get; init; }
     public SensorSnapshot Sensors { get; init; } = SensorSnapshot.Empty;
     public FrameStats? Stats { get; init; }
+    /// <summary>AI mode graph: GPU load samples (0..100), oldest first.</summary>
+    public double[] LoadHistory { get; init; } = [];
+}
+
+/// <summary>What the AI card needs beyond the sensors.</summary>
+public sealed record AiContext(string? ProcessName, IReadOnlyList<LoadedModel> Models, TimeSpan Session, double? EnergyWh, double[] LoadHistory)
+{
+    public static readonly AiContext None = new(null, [], TimeSpan.Zero, null, []);
 }
 
 /// <summary>Builds the 4 Hz OverlayModel: rounding and formatting only, no state.</summary>
@@ -26,10 +34,11 @@ public static class OverlayModelBuilder
 
     public static OverlayModel Build(OverlayState state, string? gameName, int? gamePid, FrameStats? stats,
         long sessionStartFrames, double sessionStartMs, TimeSpan sessionTime, SensorSnapshot s,
-        FrameSourceStatus sourceStatus, GeneralSettings general, DateTime now)
+        FrameSourceStatus sourceStatus, GeneralSettings general, DateTime now, AiContext? ai = null)
     {
         var v = new Dictionary<string, string>();
         bool active = state == OverlayState.Active;
+        ai ??= AiContext.None;
 
         if (active)
         {
@@ -47,9 +56,7 @@ public static class OverlayModelBuilder
             }
             v[F.AvgFps] = N0(avg);
             v[F.GameName] = gameName is null ? Missing : StripExe(gameName);
-            v[F.SessionTime] = sessionTime.TotalHours >= 1
-                ? $"{(int)sessionTime.TotalHours}:{sessionTime.Minutes:00}:{sessionTime.Seconds:00}"
-                : $"{sessionTime.Minutes}:{sessionTime.Seconds:00}";
+            v[F.SessionTime] = Duration(sessionTime);
         }
 
         v[F.GpuLoad] = Pct(s.GpuLoadPct);
@@ -75,6 +82,21 @@ public static class OverlayModelBuilder
         if (s.RamTotalGb is { } rt && s.RamUsedGb is not null) v[F.RamTotal] = $"{rt.ToString("0.0", Inv)} GB";
         v[F.ClockTime] = now.ToString("HH:mm", Inv);
 
+        // GPU details (most need NVIDIA) and the AI card
+        v[F.GpuMemCtrl] = Pct(s.GpuMemCtrlLoadPct);
+        v[F.GpuPowerLimit] = s.GpuPowerW is { } pw && s.GpuPowerLimitW is { } pl and > 0
+            ? $"{Math.Round(pw).ToString("0", Inv)} / {Math.Round(pl).ToString("0", Inv)} W ({Math.Round(pw / pl * 100).ToString("0", Inv)}%)"
+            : Watt(s.GpuPowerW);
+        v[F.GpuThrottle] = s.GpuThrottleReasons is { } tr ? Infrastructure.Loc.T("thr." + NvmlSource.ReasonKey(tr)) : Missing;
+        v[F.GpuPState] = s.GpuPState is { } ps ? $"P{ps}" : Missing;
+        v[F.Pcie] = s.PcieRxMBs is { } rx && s.PcieTxMBs is { } tx
+            ? $"↓ {rx.ToString(rx < 10 ? "0.0" : "0", Inv)} ↑ {tx.ToString(tx < 10 ? "0.0" : "0", Inv)} MB/s"
+            : Missing;
+        v[F.AiModel] = ModelText(ai);
+        v[F.AiVramTop] = TopVram(s.GpuProcesses);
+        var session = Duration(ai.Session);
+        v[F.AiSession] = ai.EnergyWh is { } wh ? $"{session} · {wh.ToString(wh < 100 ? "0.0" : "0", Inv)} Wh" : session;
+
         string? notice = null;
         if (active && stats is null)
             notice = sourceStatus switch
@@ -94,7 +116,34 @@ public static class OverlayModelBuilder
             FpsNotice = notice,
             Sensors = s,
             Stats = stats,
+            LoadHistory = state == OverlayState.Ai ? ai.LoadHistory : [],
         };
+    }
+
+    private static string Duration(TimeSpan t) => t.TotalHours >= 1
+        ? $"{(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}"
+        : $"{t.Minutes}:{t.Seconds:00}";
+
+    /// <summary>"llama3.1:8b · 100% GPU" (Ollama tells the VRAM share), "qwen2.5-7b (LM Studio)", or the AI program's name.</summary>
+    public static string ModelText(AiContext ai)
+    {
+        if (ai.Models.Count > 0)
+        {
+            var m = ai.Models[0];
+            var more = ai.Models.Count > 1 ? $" +{ai.Models.Count - 1}" : "";
+            if (m.SizeGb is { } size and > 0 && m.VramGb is { } vram)
+                return $"{m.Name}{more} · {Math.Round(Math.Clamp(vram / size, 0, 1) * 100).ToString("0", Inv)}% GPU";
+            return $"{m.Name}{more} ({m.Server})";
+        }
+        return ai.ProcessName is { } p ? StripExe(p) : Missing;
+    }
+
+    /// <summary>The three largest video memory users: "ollama 5.1 GB · python 0.8 GB".</summary>
+    public static string TopVram(IReadOnlyList<GpuProcess> processes)
+    {
+        var top = processes.Where(p => p.DedicatedMb >= 100).OrderByDescending(p => p.DedicatedMb).Take(3)
+            .Select(p => $"{StripExe(p.Name)} {(p.DedicatedMb / 1024).ToString("0.0", Inv)} GB").ToList();
+        return top.Count > 0 ? string.Join(" · ", top) : Missing;
     }
 
     public static string StripExe(string name) =>

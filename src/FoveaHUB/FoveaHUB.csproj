@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -10,7 +10,7 @@
     <LangVersion>latest</LangVersion>
     <RootNamespace>FoveaHub</RootNamespace>
     <AssemblyName>FoveaHUB</AssemblyName>
-    <Version>2.0.0</Version>
+    <Version>2.1.0</Version>
     <Product>FoveaHUB</Product>
     <Authors>psz</Authors>
     <ApplicationManifest>app.manifest</ApplicationManifest>

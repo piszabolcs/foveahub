@@ -10,12 +10,15 @@ public static class F
     public const string RamUsed = "ramused", RamLoad = "ramload";
     public const string GameName = "gamename", ClockTime = "clock", SessionTime = "sessiontime";
     public const string Graph = "graph";
+    public const string AiModel = "aimodel", AiVramTop = "aivramtop", GpuMemCtrl = "gpumemctrl", GpuPowerLimit = "gpupowerlimit",
+        GpuThrottle = "gputhrottle", Pcie = "pcie", GpuPState = "gpupstate", AiSession = "aisession";
     /// <summary>Value keys without a field of their own: the total next to VRAM / RAM used.</summary>
     public const string VramTotal = "vram.total", RamTotal = "ram.total";
 }
 
 /// <param name="Template">Widest expected value; the cell is sized to it so the overlay never jitters.</param>
-public sealed record FieldInfo(string Id, string Group, string Description, string DefaultLabel, bool DefaultEnabled, string Template, bool NeedsGame);
+/// <param name="NeedsAi">Shown only in AI mode (the "ai" group).</param>
+public sealed record FieldInfo(string Id, string Group, string Description, string DefaultLabel, bool DefaultEnabled, string Template, bool NeedsGame, bool NeedsAi = false);
 
 public sealed record GroupInfo(string Id, string DefaultTitle, string Description);
 
@@ -25,6 +28,7 @@ public static class FieldCatalog
     [
         new("fps", "FPS", "Képkockák"),
         new("graph", "", "Grafikon"),
+        new("ai", "AI", "AI mód"),
         new("gpu", "GPU", "Videokártya"),
         new("cpu", "CPU", "Processzor"),
         new("vram", "VRAM", "Videomemória"),
@@ -63,6 +67,16 @@ public static class FieldCatalog
         new(F.SessionTime,"misc", "Játékidő",                             "",     false, "8:88:88", true),
 
         new(F.Graph,      "graph", "Frametime grafikon",                  "",     true,  "", true),
+
+        // AI mode: one row per field, the label is the row title.
+        new(F.AiModel,       "ai", "Betöltött modell (Ollama, LM Studio) vagy az AI-program", "MODEL",    true,  "", false, true),
+        new(F.AiVramTop,     "ai", "Legtöbb VRAM-ot foglaló programok",   "TOP VRAM", true,  "", false, true),
+        new(F.GpuMemCtrl,    "ai", "Memóriasávszél (memóriavezérlő terhelése, NVIDIA)", "BW", true, "100%", false, true),
+        new(F.GpuPowerLimit, "ai", "Fogyasztás a limithez képest (NVIDIA)", "PWR",   true,  "888 / 888 W (100%)", false, true),
+        new(F.GpuThrottle,   "ai", "Mi fogja vissza az órajelet (NVIDIA)", "LIMIT",   true,  "", false, true),
+        new(F.AiSession,     "ai", "AI munkamenet hossza és energiája",   "SESSION",  true,  "8:88:88 · 888.8 Wh", false, true),
+        new(F.Pcie,          "ai", "PCIe forgalom (le / fel)",            "PCIe",     false, "↓ 8888 ↑ 8888 MB/s", false, true),
+        new(F.GpuPState,     "ai", "Teljesítményállapot (P0 = teljes gőz, NVIDIA)", "PSTATE", false, "P88", false, true),
     ];
 
     private static readonly Dictionary<string, FieldInfo> ById = Fields.ToDictionary(f => f.Id);
@@ -129,8 +143,14 @@ public static class FieldCatalog
                 fields.Add(new FieldSetting { Id = f.Id, Enabled = f.DefaultEnabled, Label = f.DefaultLabel });
             result.Add(new GroupSetting { Id = g.Id, Title = g.Title ?? "", Fields = fields });
         }
-        foreach (var gi in Groups.Where(g => !seenGroups.Contains(g.Id)))
-            result.Add(DefaultGroups().First(d => d.Id == gi.Id));
+        // A group added in a newer version (e.g. "ai" in 2.1) goes right after its catalog predecessor, not to the end.
+        for (int i = 0; i < Groups.Count; i++)
+        {
+            if (seenGroups.Contains(Groups[i].Id)) continue;
+            var prev = i > 0 ? result.FindIndex(r => r.Id == Groups[i - 1].Id) : -1;
+            result.Insert(prev + 1, DefaultGroups().First(d => d.Id == Groups[i].Id));
+            seenGroups.Add(Groups[i].Id);
+        }
         return result;
     }
 

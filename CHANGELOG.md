@@ -2,6 +2,22 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
+## [2.1.0] - 2026-12-15
+
+### Added
+- AI mode: when no game runs but a process runs a local model on the GPU (Ollama, LM Studio, llama.cpp, python…), the card switches to an AI view: GPU load / VRAM / power numbers, GPU load graph, loaded model and its GPU share, top VRAM users, memory bandwidth (memory controller load), power against the enforced limit, throttle reason, AI session time and energy (Wh); PCIe traffic and P-state as optional fields. Thresholds, the list of AI programs and the model server query are in the Game detection page; it can be switched off.
+- NVIDIA extras through NVML (nvml.dll): enforced power limit, clocks event (throttle) reasons, performance state, energy counter.
+- Per-process video memory and GPU load from the Windows GPU performance counters, for every vendor.
+- Loaded model from Ollama (127.0.0.1:11434/api/ps) and LM Studio (127.0.0.1:1234/api/v0/models), this computer only.
+- Graphics card choice on the General page (automatic or any detected GPU).
+
+### Changed
+- Sensor mapping per vendor (from the LibreHardwareMonitorLib 0.9.6 source): AMD PPT power and D3D memory, Intel Arc load and dedicated-card detection, Intel iGPU power. GPU load and VRAM fall back to the Windows counters when a card is not read.
+- The tray icon is always the blue logo; the tooltip tells game, AI or idle.
+
+### Fixed
+- Intel CPUs showed no CPU clock (core sensors are named "CPU Core #n", "P-Core #n", "E-Core #n").
+
 ## [2.0.0] - 2026-12-14
 
 ### Changed

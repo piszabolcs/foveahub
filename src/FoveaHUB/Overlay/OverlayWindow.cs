@@ -72,7 +72,7 @@ public sealed class OverlayWindow : Window
     {
         if (model is not null) _lastModel = model;
         bool show = !_hiddenByUser && !_view.IsEmpty && _lastModel is not null &&
-                    (_lastModel.State == OverlayState.Active || (_settings?.Appearance.ShowWhenIdle ?? true));
+                    (_lastModel.State != OverlayState.Idle || (_settings?.Appearance.ShowWhenIdle ?? true));
         if (show && !IsVisible) { Show(); Reposition(force: true); }
         else if (!show && IsVisible) Hide();
     }
@@ -88,7 +88,8 @@ public sealed class OverlayWindow : Window
     {
         if (_hwnd == IntPtr.Zero || _settings is null || !IsVisible) return;
         var a = _settings.Appearance;
-        bool active = _lastModel?.State == OverlayState.Active;
+        // AI mode uses the in-game monitor choice; with "game's monitor" and no game window that is the primary.
+        bool active = _lastModel?.State is OverlayState.Active or OverlayState.Ai;
 
         // Target monitor: while a game runs, the game's monitor or a chosen one; without a game, a chosen one or the primary.
         // A chosen monitor that is no longer connected falls back to the primary.

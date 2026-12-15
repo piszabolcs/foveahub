@@ -2,7 +2,8 @@ using FoveaHub.Settings;
 
 namespace FoveaHub.Detection;
 
-public enum OverlayState { Idle, Active }
+/// <summary>Idle and Active come from the game detector; Ai is set by the controller while a local model runs and no game does.</summary>
+public enum OverlayState { Idle, Active, Ai }
 
 /// <summary>
 /// Idle/Active state machine.

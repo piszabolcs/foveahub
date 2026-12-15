@@ -32,8 +32,8 @@ public static class Brand
         }
     }
 
-    /// <summary>The symbol scaled to size×size pixels with high-quality filtering; grey for the idle tray icon.</summary>
-    public static BitmapSource Render(BitmapSource src, int size, bool grey = false)
+    /// <summary>The symbol scaled to size×size pixels with high-quality filtering.</summary>
+    public static BitmapSource Render(BitmapSource src, int size)
     {
         var dv = new DrawingVisual();
         RenderOptions.SetBitmapScalingMode(dv, BitmapScalingMode.HighQuality);
@@ -41,33 +41,20 @@ public static class Brand
             dc.DrawImage(src, new Rect(0, 0, size, size));
         var bmp = new RenderTargetBitmap(size, size, 96, 96, PixelFormats.Pbgra32);
         bmp.Render(dv);
-        BitmapSource result = bmp;
-        if (grey)
-        {
-            var px = new byte[size * size * 4];
-            new FormatConvertedBitmap(bmp, PixelFormats.Bgra32, null, 0).CopyPixels(px, size * 4, 0);
-            for (int i = 0; i < px.Length; i += 4)
-            {
-                var l = (byte)Math.Min(255, (px[i] * 0.11 + px[i + 1] * 0.59 + px[i + 2] * 0.3) * 0.85);
-                px[i] = px[i + 1] = px[i + 2] = l;
-            }
-            result = BitmapSource.Create(size, size, 96, 96, PixelFormats.Bgra32, null, px, size * 4);
-        }
-        result.Freeze();
-        return result;
+        bmp.Freeze();
+        return bmp;
     }
 
     /// <summary>
-    /// --export-icons &lt;dir&gt;: app.ico / active.ico (colour) and idle.ico (grey) from Assets\symbol.png.
+    /// --export-icons &lt;dir&gt;: app.ico and active.ico (tray) from Assets\symbol.png.
     /// The icons are committed as assets; this only needs to run when the logo changes.
     /// </summary>
     public static void Export(string dir)
     {
         Directory.CreateDirectory(dir);
         int[] sizes = [16, 20, 24, 32, 40, 48, 64, 128, 256];
-        WriteIco(Path.Combine(dir, "app.ico"), sizes, false);
-        WriteIco(Path.Combine(dir, "active.ico"), sizes, false);
-        WriteIco(Path.Combine(dir, "idle.ico"), sizes, true);
+        WriteIco(Path.Combine(dir, "app.ico"), sizes);
+        WriteIco(Path.Combine(dir, "active.ico"), sizes);
     }
 
     private static byte[] PngBytes(BitmapSource src)
@@ -97,11 +84,11 @@ public static class Brand
     }
 
     /// <summary>ICO with DIB entries up to 48 px (System.Drawing misreads small PNG entries) and PNG entries above.</summary>
-    private static void WriteIco(string path, int[] sizes, bool grey)
+    private static void WriteIco(string path, int[] sizes)
     {
         var images = sizes.Select(s =>
         {
-            var bmp = Render(Symbol, s, grey);
+            var bmp = Render(Symbol, s);
             return (size: s, data: s > 48 ? PngBytes(bmp) : DibBytes(bmp));
         }).ToList();
 

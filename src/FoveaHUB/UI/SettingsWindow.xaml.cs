@@ -28,6 +28,8 @@ public partial class SettingsWindow : Window
     private ObservableCollection<GroupRow> _groups = [];
     private readonly ObservableCollection<string> _white = [];
     private readonly ObservableCollection<string> _black = [];
+    private readonly ObservableCollection<string> _aiProcs = [];
+    private string _gpuListKey = "";
     private readonly DispatcherTimer _saveTimer;
     private readonly DispatcherTimer _liveTimer;
     private bool _loading;
@@ -62,6 +64,7 @@ public partial class SettingsWindow : Window
         BuildPositionGrid();
         WhiteList.ItemsSource = _white;
         BlackList.ItemsSource = _black;
+        AiProcList.ItemsSource = _aiProcs;
 
         _saveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
         _saveTimer.Tick += (_, _) => { _saveTimer.Stop(); SaveNow(); };
@@ -86,6 +89,7 @@ public partial class SettingsWindow : Window
 
         PreviewActive.Checked += (_, _) => UpdatePreview();
         PreviewIdle.Checked += (_, _) => UpdatePreview();
+        PreviewAi.Checked += (_, _) => UpdatePreview();
 
         LoadIntoUi();
         NavOverview.IsChecked = true;
@@ -112,6 +116,7 @@ public partial class SettingsWindow : Window
         GroupList.ItemsSource = _groups;
         _white.Clear(); foreach (var w in _s.Detection.Whitelist) _white.Add(w);
         _black.Clear(); foreach (var b in _s.Detection.Blacklist) _black.Add(b);
+        _aiProcs.Clear(); foreach (var p in _s.Ai.Processes) _aiProcs.Add(p);
         HotkeyBox.Text = HotkeyService.Describe(_s.Hotkey);
         (_s.General.MemoryUnit == "MB" ? UnitMb : UnitGb).IsChecked = true;
         GraphEnabled = GraphField()?.Enabled == true;
@@ -129,6 +134,8 @@ public partial class SettingsWindow : Window
         _loading = true;
         SidebarSub.Text = $"{Loc.T("side.sub")} • v{AppPaths.Version}";
         LoadMonitorChoices();
+        _gpuListKey = "";
+        LoadGpuChoices();
 
         var scenes = new List<Choice> { new(Loc.T("scene.neon"), "neon"), new(Loc.T("scene.bright"), "bright"), new(Loc.T("scene.dark"), "dark") };
         var scene = (SceneCombo.SelectedItem as Choice)?.Value ?? "neon";
@@ -178,8 +185,9 @@ public partial class SettingsWindow : Window
     {
         if (_loading) return;
         var src = e.OriginalSource;
-        if (src == RunningList || src == WhiteList || src == BlackList || src == SceneCombo || src == LanguageCombo || src == PreviewSceneToggle) return;
-        if (src is RadioButton rb && (rb == PreviewActive || rb == PreviewIdle || rb.GroupName == "nav")) return;
+        if (src == RunningList || src == WhiteList || src == BlackList || src == AiProcList || src == SceneCombo || src == LanguageCombo || src == PreviewSceneToggle) return;
+        if (src is RadioButton rb && (rb == PreviewActive || rb == PreviewIdle || rb == PreviewAi || rb.GroupName == "nav")) return;
+        if (src == GpuCombo) return; // saved by its own handler
         if (src == OverlayEnabledToggle) return;
         _saveTimer.Stop();
         _saveTimer.Start();
@@ -207,6 +215,7 @@ public partial class SettingsWindow : Window
         _s.Groups = _groups.Select(g => g.Setting).ToList();
         _s.Detection.Whitelist = _white.ToList();
         _s.Detection.Blacklist = _black.ToList();
+        _s.Ai.Processes = _aiProcs.ToList();
     }
 
     private static bool HasErrors(DependencyObject root)
@@ -244,7 +253,8 @@ public partial class SettingsWindow : Window
         var game = OverlayModelBuilder.StripExe(d.GameName ?? "?");
 
         OverlayEnabledToggle.IsChecked = !_app.OverlayHidden;
-        SideStatus.Text = $"{Loc.T("side.running")} • {(active ? game : Loc.T("side.nogame"))}";
+        var aiText = _app.OverlayState == OverlayState.Ai ? $"AI: {OverlayModelBuilder.StripExe(_app.Ai.ProcessName ?? "?")}" : null;
+        SideStatus.Text = $"{Loc.T("side.running")} • {(active ? game : aiText ?? Loc.T("side.nogame"))}";
 
         if (PageOverview.IsVisible)
         {
@@ -257,10 +267,17 @@ public partial class SettingsWindow : Window
         }
         if (PageDetection.IsVisible)
         {
-            StateText.Text = active ? Loc.F("det.state.game", game) : Loc.T("det.state.none");
+            StateText.Text = active ? Loc.F("det.state.game", game)
+                : _app.OverlayState == OverlayState.Ai ? Loc.F("det.state.ai", OverlayModelBuilder.StripExe(_app.Ai.ProcessName ?? "?"))
+                : Loc.T("det.state.none");
+            RefreshAiState();
             RefreshRunning();
         }
-        if (PageGeneral.IsVisible) RefreshTask();
+        if (PageGeneral.IsVisible)
+        {
+            RefreshTask();
+            LoadGpuChoices();
+        }
     }
 
     private static string Fmt(double? v, string unit) => v is { } x ? $"{Math.Round(x):0}{unit}" : "--";
@@ -318,8 +335,33 @@ public partial class SettingsWindow : Window
         if (!IsInitialized || !PageAppearance.IsVisible) return;
         SyncCollections();
         bool active = PreviewActive.IsChecked == true;
+        bool ai = PreviewAi.IsChecked == true;
         var sensors = _app.Sensors;
         if (sensors.GpuLoadPct is null) sensors = SampleSensors;
+        AiContext? aiContext = null;
+        if (ai)
+        {
+            // Real values where the card gives them, samples for the rest, so every AI row has something to show.
+            sensors = sensors with
+            {
+                GpuMemCtrlLoadPct = sensors.GpuMemCtrlLoadPct is > 5 ? sensors.GpuMemCtrlLoadPct : SampleSensors.GpuMemCtrlLoadPct,
+                GpuPowerLimitW = sensors.GpuPowerLimitW ?? SampleSensors.GpuPowerLimitW,
+                GpuThrottleReasons = sensors.GpuThrottleReasons ?? SampleSensors.GpuThrottleReasons,
+                GpuPState = sensors.GpuPState ?? SampleSensors.GpuPState,
+                PcieRxMBs = sensors.PcieRxMBs ?? SampleSensors.PcieRxMBs,
+                PcieTxMBs = sensors.PcieTxMBs ?? SampleSensors.PcieTxMBs,
+                GpuProcesses = sensors.GpuProcesses.Any(p => p.DedicatedMb >= 1024) ? sensors.GpuProcesses : SampleSensors.GpuProcesses,
+            };
+            var t = _previewClock.Elapsed.TotalSeconds;
+            var hist = new double[240];
+            for (int i = 0; i < hist.Length; i++)
+            {
+                var x = (t * 4 + i) / 6.0;
+                hist[i] = Math.Clamp(78 + 14 * Math.Sin(x) + 6 * Math.Sin(x * 3.7), 0, 100);
+            }
+            var models = _app.Models.Count > 0 ? _app.Models : [new LoadedModel("Ollama", "llama3.1:8b", 5.6, 5.6)];
+            aiContext = new AiContext(_app.Ai.ProcessName ?? "ollama.exe", models, TimeSpan.FromMinutes(12.5), 48.6, hist);
+        }
 
         FrameStats? stats = null;
         if (active)
@@ -335,9 +377,9 @@ public partial class SettingsWindow : Window
             }
             stats = new FrameStats(144, 6.9, 118, 96, 9.4, 100_000, 694_000, ft);
         }
-        var model = OverlayModelBuilder.Build(active ? OverlayState.Active : OverlayState.Idle,
+        var model = OverlayModelBuilder.Build(active ? OverlayState.Active : ai ? OverlayState.Ai : OverlayState.Idle,
             active ? "Game.exe" : null, null, stats, 0, 0, TimeSpan.FromMinutes(42.3), sensors,
-            FrameSourceStatus.Running, _s.General, DateTime.Now);
+            FrameSourceStatus.Running, _s.General, DateTime.Now, aiContext);
         if (active)
         {
             var v = new Dictionary<string, string>(model.Values) { [F.AvgFps] = "141" };
@@ -476,6 +518,9 @@ public partial class SettingsWindow : Window
         CpuLoadPct = 42, CpuMaxCoreLoadPct = 88, CpuTempC = 59, CpuPowerW = 85, CpuClockMhz = 4810,
         GpuLoadPct = 96, GpuTempC = 68, GpuHotspotC = 84, GpuMemTempC = 76, GpuPowerW = 285, GpuClockMhz = 1980,
         VramUsedMb = 11468, VramTotalMb = 16303, RamUsedGb = 14.8, RamLoadPct = 46, RamTotalGb = 31.9,
+        GpuMemCtrlLoadPct = 71, GpuPowerLimitW = 300, GpuThrottleReasons = NvmlSource.SwPowerCap, GpuPState = 0,
+        PcieRxMBs = 3.2, PcieTxMBs = 0.4,
+        GpuProcesses = [new(1, "ollama.exe", 6034, 92), new(2, "python.exe", 2150, 4), new(3, "chrome.exe", 410, 2)],
     };
 
     // ------------------------------------------------------------------ field list: order, colour, drag & drop
@@ -609,6 +654,55 @@ public partial class SettingsWindow : Window
         if (other is not null)
             foreach (var x in other.Where(x => string.Equals(GameDetector.Normalize(x), n, StringComparison.OrdinalIgnoreCase)).ToList())
                 other.Remove(x);
+        ScheduleSave();
+    }
+
+    private void AddAiProc_Click(object sender, RoutedEventArgs e) { AddTo(_aiProcs, AiProcInput.Text); AiProcInput.Clear(); }
+    private void AiProcInput_KeyDown(object sender, KeyEventArgs e) { if (e.Key == Key.Enter) AddAiProc_Click(sender, e); }
+
+    private void RemoveAiProc_Click(object sender, RoutedEventArgs e)
+    {
+        if (AiProcList.SelectedItem is string s) { _aiProcs.Remove(s); ScheduleSave(); }
+    }
+
+    /// <summary>Live line under the AI switch: what runs on the GPU and which model is loaded.</summary>
+    private void RefreshAiState()
+    {
+        var sn = _app.Sensors;
+        var top = OverlayModelBuilder.TopVram(sn.GpuProcesses);
+        var models = _app.Models.Count > 0 ? string.Join(", ", _app.Models.Select(m => $"{m.Name} ({m.Server})")) : Loc.T("ai.nomodel");
+        AiStateText.Text = $"{Loc.T("ai.now")}: {(_app.OverlayState == OverlayState.Ai ? Loc.T("ai.on") : Loc.T("ai.off"))}\n" +
+                           $"{Loc.T("ai.top")}: {top}\n{Loc.T("ai.models")}: {models}";
+    }
+
+    // ------------------------------------------------------------------ GPU choice
+
+    private void LoadGpuChoices()
+    {
+        var gpus = _app.Gpus;
+        var key = string.Join("|", gpus.Select(g => g.Id)) + "|" + Loc.T("gen.gpu.auto") + "|" + _s.General.GpuSelection;
+        var cpu = _app.Sensors.CpuName;
+        CpuInfoText.Text = cpu is null ? "" : $"CPU: {cpu}";
+        if (key == _gpuListKey) return;
+        _gpuListKey = key;
+
+        bool was = _loading;
+        _loading = true;
+        var items = new List<Choice> { new(Loc.T("gen.gpu.auto"), SensorMap.AutoGpu) };
+        items.AddRange(gpus.Select(g => new Choice($"{g.Name}{(g.Integrated ? " · " + Loc.T("gen.gpu.integrated") : "")}", g.Id)));
+        var sel = _s.General.GpuSelection;
+        if (sel != SensorMap.AutoGpu && !items.Any(x => x.Value == sel))
+            items.Add(new Choice(Loc.F("gen.gpu.missing", sel), sel));
+        GpuCombo.ItemsSource = items;
+        GpuCombo.SelectedItem = items.First(x => x.Value == sel);
+        _loading = was;
+    }
+
+    private void GpuCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || GpuCombo.SelectedItem is not Choice c || c.Value == _s.General.GpuSelection) return;
+        _s.General.GpuSelection = c.Value;
+        _gpuListKey = "";
         ScheduleSave();
     }
 

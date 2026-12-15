@@ -32,7 +32,8 @@ public sealed class OverlayView : FrameworkElement
     private bool _graph;
     private Size _size;
 
-    private sealed record Cell(string Label, string Value, double ValueWidth, Brush? Color);
+    /// <param name="Left">Left-aligned even when numeric (AI rows: one value per row, aligned under each other).</param>
+    private sealed record Cell(string Label, string Value, double ValueWidth, Brush? Color, bool Left = false);
     private sealed record Row(string GroupId, string Title, List<Cell> Cells);
     private sealed record Hero(string Caption, string Number, string Unit, double NumberWidth, Brush Color);
 
@@ -45,7 +46,7 @@ public sealed class OverlayView : FrameworkElement
         _pixelsPerDip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
         PrepareFont(settings.Appearance);
         Build(model, settings);
-        Opacity = Math.Clamp(model.State == OverlayState.Active ? settings.Appearance.ActiveOpacity : settings.Appearance.IdleOpacity, 0.05, 1);
+        Opacity = Math.Clamp(model.State != OverlayState.Idle ? settings.Appearance.ActiveOpacity : settings.Appearance.IdleOpacity, 0.05, 1);
         var newSize = ComputeSize();
         if (newSize != _size)
         {
@@ -80,6 +81,7 @@ public sealed class OverlayView : FrameworkElement
     {
         var a = s.Appearance;
         bool active = m.State == OverlayState.Active;
+        bool ai = m.State == OverlayState.Ai;
         _rows = [];
         _heroes = [];
         _heroNotice = null;
@@ -89,7 +91,27 @@ public sealed class OverlayView : FrameworkElement
         {
             if (g.Id == "graph")
             {
-                _graph = active && g.Fields.Any(f => f.Id == F.Graph && f.Enabled);
+                _graph = (active || ai) && g.Fields.Any(f => f.Id == F.Graph && f.Enabled);
+                continue;
+            }
+
+            if (g.Id == "fps" && ai)
+            {
+                if (UseHeroes) BuildAiHeroes(m, a);
+                continue;
+            }
+
+            if (g.Id == "ai")
+            {
+                // One row per field, its label as the row title: model names and process lists are long.
+                if (!ai) continue;
+                foreach (var f in g.Fields)
+                {
+                    if (!f.Enabled || !m.Values.TryGetValue(f.Id, out var value)) continue;
+                    var tpl = FieldCatalog.Get(f.Id)?.Template ?? "";
+                    var w = Math.Max(Width(value), tpl.Length > 0 ? Width(tpl) : 0);
+                    _rows.Add(new Row(g.Id, f.Label ?? "", [new Cell("", value, w, Brush(f.Color), Left: true)]));
+                }
                 continue;
             }
 
@@ -111,7 +133,7 @@ public sealed class OverlayView : FrameworkElement
             {
                 if (!f.Enabled) continue;
                 var info = FieldCatalog.Get(f.Id);
-                if (info is null || (info.NeedsGame && !active)) continue;
+                if (info is null || (info.NeedsGame && !active) || (info.NeedsAi && !ai)) continue;
                 if (!m.Values.TryGetValue(f.Id, out var value)) continue;
                 var template = info.Template;
                 if (a.ShowMemoryTotal && TotalKey(f.Id) is { } tk)
@@ -123,6 +145,21 @@ public sealed class OverlayView : FrameworkElement
                 cells.Add(new Cell(f.Label ?? "", value, w, Brush(f.Color)));
             }
             if (cells.Count > 0) _rows.Add(new Row(g.Id, g.Title ?? "", cells));
+        }
+    }
+
+    /// <summary>AI card top row: GPU load, video memory, power.</summary>
+    private void BuildAiHeroes(OverlayModel m, AppearanceSettings a)
+    {
+        foreach (var (id, caption) in new[] { (F.GpuLoad, "GPU"), (F.Vram, "VRAM"), (F.GpuPower, "POWER") })
+        {
+            if (!m.Values.TryGetValue(id, out var value)) continue;
+            string number = value, unit = "";
+            var sp = value.IndexOf(' ');
+            if (sp > 0) { number = value[..sp]; unit = value[(sp + 1)..]; }
+            else if (value.EndsWith('%')) { number = value[..^1]; unit = "%"; }
+            var tpl = id switch { F.GpuLoad => "100", F.Vram => "88.8", _ => "888" };
+            _heroes.Add(new Hero(caption, number, unit, Math.Max(HeroWidth(number), HeroWidth(tpl)), ValueBrush(a)));
         }
     }
 
@@ -401,7 +438,7 @@ public sealed class OverlayView : FrameworkElement
             }
             // Right-align numbers in their fixed cell; text (game name, notices) stays left-aligned.
             var vw = Width(c.Value);
-            bool numeric = c.Value.Length > 0 && (char.IsDigit(c.Value[0]) || c.Value == OverlayModelBuilder.Missing);
+            bool numeric = !c.Left && c.Value.Length > 0 && (char.IsDigit(c.Value[0]) || c.Value == OverlayModelBuilder.Missing);
             DrawText(dc, c.Value, numeric ? x + c.ValueWidth - vw : x, y, brush, outline);
             x += c.ValueWidth;
         }
@@ -410,7 +447,9 @@ public sealed class OverlayView : FrameworkElement
 
     private void DrawGraph(DrawingContext dc, Rect r, Brush accent, AppearanceSettings a)
     {
-        var ft = _model?.Frametimes ?? [];
+        // Game: frametimes, x by time, auto scale. AI mode: GPU load samples, evenly spaced, 0..100 %.
+        bool load = _model?.State == OverlayState.Ai;
+        var ft = load ? _model!.LoadHistory : _model?.Frametimes ?? [];
         bool frame = Card && a.GraphFrame;
         Rect plot = r;
         if (frame)
@@ -434,7 +473,8 @@ public sealed class OverlayView : FrameworkElement
         double total = 0, max = 0;
         foreach (var v in ft) { total += v; if (v > max) max = v; }
         double avg = total / ft.Length;
-        double top = Math.Max(max * 1.1, avg * 2); // stable scale: spikes stand out, steady frames sit in the lower half
+        double top = load ? 100 : Math.Max(max * 1.1, avg * 2); // stable scale: spikes stand out, steady frames sit in the lower half
+        int index = 0;
 
         var line = new StreamGeometry();
         var fill = new StreamGeometry();
@@ -447,7 +487,8 @@ public sealed class OverlayView : FrameworkElement
             foreach (var v in ft)
             {
                 t += v;
-                var p = new Point(plot.Left + t / total * plot.Width, plot.Bottom - Math.Min(v / top, 1) * plot.Height);
+                double xf = load ? (double)index++ / (ft.Length - 1) : t / total;
+                var p = new Point(plot.Left + xf * plot.Width, plot.Bottom - Math.Clamp(v / top, 0, 1) * plot.Height);
                 if (!started)
                 {
                     lc.BeginFigure(p, false, false);
@@ -482,7 +523,7 @@ public sealed class OverlayView : FrameworkElement
         dc.DrawGeometry(null, new Pen(accent, 1.5) { LineJoin = PenLineJoin.Round }, line);
 
         // Current frametime tag on the right edge.
-        if (frame && _model!.Values.TryGetValue(F.Frametime, out var cur) && cur != OverlayModelBuilder.Missing)
+        if (frame && _model!.Values.TryGetValue(load ? F.GpuLoad : F.Frametime, out var cur) && cur != OverlayModelBuilder.Missing)
         {
             var ftText = Format(cur, ValueBrush(a), SmallEm, _typeface);
             double tw = ftText.WidthIncludingTrailingWhitespace + 10, th = ftText.Height + 4;
@@ -570,7 +611,7 @@ public sealed class OverlayView : FrameworkElement
     // ---- colours ------------------------------------------------------------------------------------------
 
     private Brush ValueBrush(AppearanceSettings a) =>
-        Brush(_model?.State == OverlayState.Active ? a.ActiveColor : a.IdleColor) ?? Brushes.White;
+        Brush(_model?.State is OverlayState.Active or OverlayState.Ai ? a.ActiveColor : a.IdleColor) ?? Brushes.White;
 
     private static Brush? Brush(string? hex) => ParseBrush(hex);
 

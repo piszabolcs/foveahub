@@ -381,7 +381,8 @@
                                     <DockPanel Margin="0,0,0,10">
                                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                                             <RadioButton x:Name="PreviewActive" Content="{ui:T pv.active}" IsChecked="True" Margin="0,0,8,0" GroupName="pv" />
-                                            <RadioButton x:Name="PreviewIdle" Content="{ui:T pv.idle}" GroupName="pv" />
+                                            <RadioButton x:Name="PreviewIdle" Content="{ui:T pv.idle}" GroupName="pv" Margin="0,0,8,0" />
+                                            <RadioButton x:Name="PreviewAi" Content="{ui:T pv.ai}" GroupName="pv" />
                                         </StackPanel>
                                         <TextBlock Text="{ui:T pv.title}" Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" />
                                     </DockPanel>
@@ -461,6 +462,44 @@
 
                     <Border Style="{StaticResource Card}">
                         <TextBlock x:Name="StateText" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextMain}" />
+                    </Border>
+
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="{ui:T ai.title}" Style="{StaticResource SectionTitle}" />
+                            <CheckBox Style="{StaticResource ToggleRow}" Content="{ui:T ai.enabled}" IsChecked="{Binding Ai.Enabled}" FontWeight="SemiBold" />
+                            <TextBlock Style="{StaticResource Hint}" Margin="0,0,60,10" Text="{ui:T ai.enabled.hint}" TextWrapping="Wrap" />
+                            <TextBlock x:Name="AiStateText" Foreground="{StaticResource Accent}" FontFamily="Cascadia Mono, Consolas" Margin="0,0,0,10" TextWrapping="Wrap" />
+                            <Grid IsEnabled="{Binding Ai.Enabled}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="320" /><ColumnDefinition Width="90" /><ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
+                                <TextBlock Text="{ui:T ai.minvram}" Style="{StaticResource FormLabel}" />
+                                <TextBox Grid.Column="1" Margin="0,3" MinHeight="0" Padding="6,3">
+                                    <TextBox.Text><Binding Path="Ai.MinVramGb" UpdateSourceTrigger="PropertyChanged">
+                                        <Binding.ValidationRules><ui:RangeRule Min="0.1" Max="256" /></Binding.ValidationRules></Binding></TextBox.Text>
+                                </TextBox>
+                                <TextBlock Grid.Column="2" Style="{StaticResource Hint}" Margin="10,0" VerticalAlignment="Center" Text="{ui:T ai.minvram.def}" />
+                                <TextBlock Grid.Row="1" Text="{ui:T ai.mingpu}" Style="{StaticResource FormLabel}" />
+                                <TextBox Grid.Row="1" Grid.Column="1" Margin="0,3" MinHeight="0" Padding="6,3">
+                                    <TextBox.Text><Binding Path="Ai.MinGpuLoadPct" UpdateSourceTrigger="PropertyChanged">
+                                        <Binding.ValidationRules><ui:RangeRule Min="0" Max="100" /></Binding.ValidationRules></Binding></TextBox.Text>
+                                </TextBox>
+                                <TextBlock Grid.Row="1" Grid.Column="2" Style="{StaticResource Hint}" Margin="10,0" VerticalAlignment="Center" Text="{ui:T ai.mingpu.def}" />
+                            </Grid>
+                            <CheckBox Style="{StaticResource ToggleRow}" Content="{ui:T ai.servers}" IsChecked="{Binding Ai.QueryModelServers}" IsEnabled="{Binding Ai.Enabled}" Margin="0,8,0,0" />
+                            <TextBlock Style="{StaticResource Hint}" Margin="0,0,60,10" Text="{ui:T ai.servers.hint}" TextWrapping="Wrap" />
+                            <TextBlock Text="{ui:T ai.processes}" Style="{StaticResource FormLabel}" Margin="0,4,0,6" />
+                            <DockPanel IsEnabled="{Binding Ai.Enabled}">
+                                <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                                    <Button DockPanel.Dock="Right" Content="{ui:T btn.remove}" Click="RemoveAiProc_Click" Margin="6,0,0,0" />
+                                    <Button DockPanel.Dock="Right" Content="{ui:T btn.add}" Click="AddAiProc_Click" Margin="6,0,0,0" />
+                                    <TextBox x:Name="AiProcInput" MinHeight="0" Padding="6,4" KeyDown="AiProcInput_KeyDown" ToolTip="ollama.exe" />
+                                </DockPanel>
+                                <ListBox x:Name="AiProcList" Height="110" BorderThickness="0" Background="Transparent" />
+                            </DockPanel>
+                        </StackPanel>
                     </Border>
 
                     <Border Style="{StaticResource Card}" Padding="10">
@@ -595,6 +634,16 @@
                             <TextBlock Text="{ui:T gen.language}" Style="{StaticResource SectionTitle}" />
                             <ComboBox x:Name="LanguageCombo" Width="260" HorizontalAlignment="Left" DisplayMemberPath="Text"
                                       SelectionChanged="LanguageCombo_SelectionChanged" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="{ui:T gen.gpu}" Style="{StaticResource SectionTitle}" />
+                            <ComboBox x:Name="GpuCombo" Width="420" HorizontalAlignment="Left" DisplayMemberPath="Text"
+                                      SelectionChanged="GpuCombo_SelectionChanged" />
+                            <TextBlock Text="{ui:T gen.gpu.hint}" Style="{StaticResource Hint}" Margin="0,8,0,0" />
+                            <TextBlock x:Name="CpuInfoText" Style="{StaticResource Hint}" Margin="0,4,0,0" />
                         </StackPanel>
                     </Border>
 

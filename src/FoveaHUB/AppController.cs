@@ -23,6 +23,13 @@ public sealed class AppController : IDisposable
     private readonly HardwareSource _hardware = new();
     private readonly PresentMonSource _presentMon = new(AppPaths.PresentMonExe);
     private readonly SessionRecorder _recorder = new();
+    private readonly AiDetector _ai = new();
+    private readonly ModelServers _models = new();
+    private readonly Queue<double> _loadHistory = new();
+    private const int LoadHistoryLength = 240; // 60 s at 4 Hz
+    private HashSet<string> _aiBlacklist = new(StringComparer.OrdinalIgnoreCase);
+    private DateTime _aiStart;
+    private double? _aiEnergyStartJ;
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private readonly DispatcherTimer _timer;
 
@@ -50,6 +57,11 @@ public sealed class AppController : IDisposable
     public FrameSourceStatus FrameStatus => _presentMon.Status;
     public string? HotkeyError { get; private set; }
     public OverlayModel? LastModel { get; private set; }
+    /// <summary>Game, AI or idle, as the overlay shows it.</summary>
+    public OverlayState OverlayState { get; private set; }
+    public AiDetector Ai => _ai;
+    public IReadOnlyList<LoadedModel> Models => _models.Latest;
+    public IReadOnlyList<GpuInfo> Gpus => _hardware.Gpus;
 
     public AppController()
     {
@@ -81,7 +93,12 @@ public sealed class AppController : IDisposable
             _recorder.OnFrame(f);
         };
         _presentMon.Start();
+        _hardware.GpuSelection = s.General.GpuSelection;
         _hardware.Start();
+        _models.Enabled = s.Ai.Enabled && s.Ai.QueryModelServers;
+        _models.Start();
+        _aiBlacklist = AiBlacklist(s);
+        _ai.Changed += OnAiChanged;
 
         _store.Changed += OnSettingsChanged;
         SessionRecorder.Cleanup(s.Recording.RetentionDays);
@@ -136,9 +153,23 @@ public sealed class AppController : IDisposable
                 _gameWindow = IntPtr.Zero;
             }
 
-            var model = OverlayModelBuilder.Build(_detector.State, _detector.GameName, _detector.GamePid, stats,
+            // AI mode only while no game runs; the game's process never counts as AI work.
+            bool game = _detector.State == OverlayState.Active;
+            _ai.Tick(now, sensors.GpuProcesses, s.Ai, _aiBlacklist, _models.Latest.Count > 0, game ? _detector.GamePid : null);
+            OverlayState = game ? OverlayState.Active : _ai.Active ? OverlayState.Ai : OverlayState.Idle;
+
+            _loadHistory.Enqueue(sensors.GpuLoadPct ?? 0);
+            while (_loadHistory.Count > LoadHistoryLength) _loadHistory.Dequeue();
+            AiContext? ai = null;
+            if (OverlayState == OverlayState.Ai)
+            {
+                double? wh = sensors.GpuEnergyJ is { } j && _aiEnergyStartJ is { } j0 && j >= j0 ? (j - j0) / 3600.0 : null;
+                ai = new AiContext(_ai.ProcessName, _models.Latest, DateTime.Now - _aiStart, wh, [.. _loadHistory]);
+            }
+
+            var model = OverlayModelBuilder.Build(OverlayState, _detector.GameName, _detector.GamePid, stats,
                 _sessionStartFrames, _sessionStartMs, DateTime.Now - _sessionStart, sensors, _presentMon.Status,
-                s.General, DateTime.Now);
+                s.General, DateTime.Now, ai);
             LastModel = model;
             _overlay.Update(model, s, _gameWindow);
 
@@ -215,9 +246,28 @@ public sealed class AppController : IDisposable
         _tray.Refresh();
     }
 
+    private void OnAiChanged(bool active, string? process)
+    {
+        if (active)
+        {
+            _aiStart = DateTime.Now;
+            _aiEnergyStartJ = _hardware.Latest.GpuEnergyJ;
+            Log.Info($"AI mode on: {process}");
+        }
+        else Log.Info("AI mode off");
+        _tray.Refresh();
+    }
+
+    /// <summary>Never AI work: the built-in and the user's game blacklist (browsers, launchers, the desktop compositor).</summary>
+    private static HashSet<string> AiBlacklist(AppSettings s) =>
+        new(FieldCatalog.BuiltInBlacklist.Concat(s.Detection.Blacklist), StringComparer.OrdinalIgnoreCase);
+
     private void OnSettingsChanged(AppSettings s)
     {
         Loc.Apply(s.General.Language);
+        _hardware.GpuSelection = s.General.GpuSelection;
+        _models.Enabled = s.Ai.Enabled && s.Ai.QueryModelServers;
+        _aiBlacklist = AiBlacklist(s);
         _detector.UpdateSettings(s.Detection);
         HotkeyError = _hotkey.Register(s.Hotkey);
         if (!s.Recording.Enabled && _recorder.IsRecording) _recorder.Stop();
@@ -293,6 +343,7 @@ public sealed class AppController : IDisposable
         try { _recorder.Stop(); } catch { /* ignore */ }
         _presentMon.Dispose();
         _hardware.Dispose();
+        _models.Dispose();
         _hotkey?.Dispose();
         _tray?.Dispose();
         _gameProcess?.Dispose();

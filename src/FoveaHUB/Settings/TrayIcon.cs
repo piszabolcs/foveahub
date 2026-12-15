@@ -7,18 +7,16 @@ using H.NotifyIcon.Core;
 
 namespace FoveaHub.Settings;
 
-/// <summary>Notification-area icon (next to the clock): grey when idle, coloured while a game is detected.</summary>
+/// <summary>Notification-area icon (next to the clock): always the blue logo; the tooltip tells the state.</summary>
 public sealed class TrayIcon : IDisposable
 {
     private readonly AppController _app;
     private readonly TaskbarIcon _icon;
-    private readonly BitmapImage _idleIcon = Load("idle.ico");
-    private readonly BitmapImage _activeIcon = Load("active.ico");
+    private readonly BitmapImage _iconImage = Load("active.ico");
     private readonly MenuItem _toggleItem;
     private readonly MenuItem _settingsItem;
     private readonly MenuItem _sessionsItem;
     private readonly MenuItem _exitItem;
-    private OverlayState? _shownState;
     private string _lastTip = "";
 
     public TrayIcon(AppController app)
@@ -43,7 +41,7 @@ public sealed class TrayIcon : IDisposable
 
         _icon = new TaskbarIcon
         {
-            IconSource = _idleIcon,
+            IconSource = _iconImage,
             ToolTipText = "FoveaHUB",
             ContextMenu = menu,
             MenuActivation = PopupActivationMode.RightClick,
@@ -58,12 +56,6 @@ public sealed class TrayIcon : IDisposable
     public void Refresh()
     {
         var d = _app.Detector;
-        if (_shownState != d.State)
-        {
-            _shownState = d.State;
-            _icon.IconSource = d.State == OverlayState.Active ? _activeIcon : _idleIcon;
-        }
-
         _toggleItem.Header = Loc.T(_app.OverlayHidden ? "tray.show" : "tray.hide");
         _settingsItem.Header = Loc.T("tray.settings");
         _sessionsItem.Header = Loc.T("tray.sessions");
@@ -75,6 +67,8 @@ public sealed class TrayIcon : IDisposable
             var fps = _app.LastModel?.Values.GetValueOrDefault(F.Fps);
             tip = $"FoveaHUB – {OverlayModelBuilder.StripExe(d.GameName ?? "?")}" + (fps is null ? "" : $" ({fps} FPS)");
         }
+        else if (_app.OverlayState == OverlayState.Ai)
+            tip = $"FoveaHUB – AI: {OverlayModelBuilder.StripExe(_app.Ai.ProcessName ?? "?")}";
         else tip = $"FoveaHUB – {Loc.T("tray.nogame")}";
         if (_app.OverlayHidden) tip += $" – {Loc.T("tray.hidden")}";
         if (tip != _lastTip)

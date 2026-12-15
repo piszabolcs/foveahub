@@ -104,6 +104,7 @@ public sealed class SettingsStore
         s.Hotkey ??= new();
         s.General ??= new();
         s.Recording ??= new();
+        s.Ai ??= new();
         s.Groups = FieldCatalog.Normalize(s.Groups);
 
         var a = s.Appearance;
@@ -137,7 +138,13 @@ public sealed class SettingsStore
 
         s.General.MemoryUnit = s.General.MemoryUnit == "MB" ? "MB" : "GB";
         s.General.Language = s.General.Language is "hu" or "en" ? s.General.Language : "auto";
+        s.General.GpuSelection = string.IsNullOrWhiteSpace(s.General.GpuSelection) ? "auto" : s.General.GpuSelection.Trim();
         s.Recording.RetentionDays = Math.Clamp(s.Recording.RetentionDays, 1, 3650);
+
+        s.Ai ??= new();
+        s.Ai.MinVramGb = Math.Clamp(s.Ai.MinVramGb, 0.1, 256);
+        s.Ai.MinGpuLoadPct = Math.Clamp(s.Ai.MinGpuLoadPct, 0, 100);
+        s.Ai.Processes = (s.Ai.Processes ?? []).Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         if (string.IsNullOrWhiteSpace(s.Hotkey.Key)) s.Hotkey = new HotkeySettings();
         return s;
     }

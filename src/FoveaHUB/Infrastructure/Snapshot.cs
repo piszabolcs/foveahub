@@ -94,7 +94,12 @@ public static class Snapshot
             CpuLoadPct = 42, CpuMaxCoreLoadPct = 88, CpuTempC = 65, CpuPowerW = 62, CpuClockMhz = 4860,
             GpuLoadPct = 87, GpuTempC = 71, GpuMemTempC = 76, GpuPowerW = 245, GpuClockMhz = 2610,
             VramUsedMb = 11468, VramTotalMb = 16303, RamUsedGb = 14.8, RamLoadPct = 46, RamTotalGb = 31.9,
+            GpuMemCtrlLoadPct = 71, GpuPowerLimitW = 300, GpuThrottleReasons = NvmlSource.SwPowerCap, GpuPState = 0,
+            PcieRxMBs = 3.2, PcieTxMBs = 0.4,
+            GpuProcesses = [new(1, "ollama.exe", 6034, 92), new(2, "python.exe", 2150, 4), new(3, "chrome.exe", 410, 2)],
         };
+        var hist = Enumerable.Range(0, 240).Select(i => Math.Clamp(80 + 12 * Math.Sin(i / 6.0) + 6 * Math.Sin(i / 1.7), 0, 100)).ToArray();
+        var ai = new AiContext("ollama.exe", [new LoadedModel("Ollama", "llama3.1:8b", 5.6, 5.6)], TimeSpan.FromMinutes(12.5), 48.6, hist);
         var ft = Enumerable.Range(0, 700).Select(i => 6.9 + 0.5 * Math.Sin(i / 9.0) + (i % 150 == 0 ? 18 : 0)).ToArray();
         var stats = new FrameStats(144, 6.9, 98, 71, 9.4, 1000, 6900, ft);
 
@@ -109,7 +114,7 @@ public static class Snapshot
         {
             var m = OverlayModelBuilder.Build(state, state == OverlayState.Active ? "Cyberpunk2077.exe" : null, 1,
                 state == OverlayState.Active ? stats : null, 0, 0, TimeSpan.FromMinutes(42), sensors,
-                FrameSourceStatus.Running, s.General, new DateTime(2026, 12, 10, 21, 37, 0));
+                FrameSourceStatus.Running, s.General, new DateTime(2026, 12, 10, 21, 37, 0), state == OverlayState.Ai ? ai : null);
             var view = new OverlayView();
             view.SetModel(m, s);
             view.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
@@ -149,5 +154,9 @@ public static class Snapshot
             s.Appearance.ShowIcons = false;
             s.Appearance.ShowFooter = false;
         }), OverlayState.Active);
-        Shot("6_big_font", Make(s => s.Appearance.FontSizePt = 16), OverlayState.Active);    }
+        Shot("6_big_font", Make(s => s.Appearance.FontSizePt = 16), OverlayState.Active);
+        Shot("7_ai_card", Make(), OverlayState.Ai);
+        Shot("8_ai_all_fields", Make(s => { foreach (var f in s.Groups.First(g => g.Id == "ai").Fields) f.Enabled = true; }), OverlayState.Ai);
+        Shot("9_ai_compact", Make(s => s.Appearance.ApplyLook(Presets.Get(Presets.Compact))), OverlayState.Ai);
+    }
 }
