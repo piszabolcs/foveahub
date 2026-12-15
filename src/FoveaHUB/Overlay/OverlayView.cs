@@ -41,6 +41,7 @@ public sealed class OverlayView : FrameworkElement
 
     public void SetModel(OverlayModel model, AppSettings settings)
     {
+        settings = settings.ForState(model.State); // the AI card has its own look and fields
         _model = model;
         _settings = settings;
         _pixelsPerDip = VisualTreeHelper.GetDpi(this).PixelsPerDip;

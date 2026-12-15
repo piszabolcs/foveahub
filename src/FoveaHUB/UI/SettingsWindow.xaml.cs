@@ -33,6 +33,9 @@ public partial class SettingsWindow : Window
     private readonly DispatcherTimer _saveTimer;
     private readonly DispatcherTimer _liveTimer;
     private bool _loading;
+    /// <summary>True while the Appearance and Fields pages edit the AI card instead of the game card.</summary>
+    private bool _editAi;
+    private AppearanceSettings EA => _editAi ? _s.AiAppearance! : _s.Appearance;
     private readonly Stopwatch _previewClock = Stopwatch.StartNew();
     private ScrollViewer[] _pages = [];
 
@@ -112,7 +115,8 @@ public partial class SettingsWindow : Window
         _loading = true;
         DataContext = null;
         DataContext = _s;
-        _groups = new ObservableCollection<GroupRow>(_s.Groups.Select(g => new GroupRow(g)));
+        BindEditedCard();
+        _groups = new ObservableCollection<GroupRow>((_editAi ? _s.AiGroups! : _s.Groups).Select(g => new GroupRow(g)));
         GroupList.ItemsSource = _groups;
         _white.Clear(); foreach (var w in _s.Detection.Whitelist) _white.Add(w);
         _black.Clear(); foreach (var b in _s.Detection.Blacklist) _black.Add(b);
@@ -122,7 +126,7 @@ public partial class SettingsWindow : Window
         GraphEnabled = GraphField()?.Enabled == true;
         LoadChoices();
         foreach (var rb in PositionGrid.Children.OfType<RadioButton>())
-            rb.IsChecked = (Corner)rb.Tag == _s.Appearance.Corner;
+            rb.IsChecked = (Corner)rb.Tag == EA.Corner;
         _loading = false;
         UpdatePreview();
     }
@@ -186,7 +190,7 @@ public partial class SettingsWindow : Window
         if (_loading) return;
         var src = e.OriginalSource;
         if (src == RunningList || src == WhiteList || src == BlackList || src == AiProcList || src == SceneCombo || src == LanguageCombo || src == PreviewSceneToggle) return;
-        if (src is RadioButton rb && (rb == PreviewActive || rb == PreviewIdle || rb == PreviewAi || rb.GroupName == "nav")) return;
+        if (src is RadioButton rb && (rb == PreviewActive || rb == PreviewIdle || rb == PreviewAi || rb.GroupName is "nav" or "profA" or "profF")) return;
         if (src == GpuCombo) return; // saved by its own handler
         if (src == OverlayEnabledToggle) return;
         _saveTimer.Stop();
@@ -212,7 +216,8 @@ public partial class SettingsWindow : Window
     private void SyncCollections()
     {
         foreach (var g in _groups) g.Sync();
-        _s.Groups = _groups.Select(g => g.Setting).ToList();
+        var edited = _groups.Select(g => g.Setting).ToList();
+        if (_editAi) _s.AiGroups = edited; else _s.Groups = edited;
         _s.Detection.Whitelist = _white.ToList();
         _s.Detection.Blacklist = _black.ToList();
         _s.Ai.Processes = _aiProcs.ToList();
@@ -239,8 +244,37 @@ public partial class SettingsWindow : Window
         _loading = true;
         DataContext = null;
         DataContext = _s;
+        BindEditedCard();
         _loading = false;
         ScheduleSave();
+    }
+
+    // ------------------------------------------------------------------ edited card (game or AI)
+
+    /// <summary>Points the Appearance page at the edited card and shows only the rows that card has.</summary>
+    private void BindEditedCard()
+    {
+        AppearancePanel.DataContext = _s.ForState(_editAi ? OverlayState.Ai : OverlayState.Active);
+        var gameOnly = _editAi ? Visibility.Collapsed : Visibility.Visible;
+        IdleMonLabel.Visibility = IdleMonRow.Visibility = gameOnly;
+        IdleColorBtn.Visibility = IdleOpacityLabel.Visibility = IdleOpacitySlider.Visibility = IdleOpacityValue.Visibility = gameOnly;
+        ActiveMonLabel.Text = Loc.T(_editAi ? "app.mon.ai" : "app.mon.active");
+        ActiveOpacityLabel.Text = Loc.T(_editAi ? "app.opacity.ai" : "app.opacity.active");
+    }
+
+    private void Profile_Checked(object sender, RoutedEventArgs e)
+    {
+        if (!IsInitialized || _loading) return;
+        bool ai = sender == EditAiA || sender == EditAiF;
+        if (ai == _editAi) return;
+        SyncCollections(); // keeps the fields of the card we leave
+        _editAi = ai;
+        _loading = true;
+        (ai ? EditAiA : EditGameA).IsChecked = true;
+        (ai ? EditAiF : EditGameF).IsChecked = true;
+        (ai ? PreviewAi : PreviewActive).IsChecked = true;
+        _loading = false;
+        LoadIntoUi();
     }
 
     // ------------------------------------------------------------------ live data
@@ -388,9 +422,9 @@ public partial class SettingsWindow : Window
         Preview.SetModel(model, _s);
 
         // Show the overlay at the chosen grid point inside the preview box.
-        var (col, row) = Overlay.OverlayPlacement.Cell(_s.Appearance.Corner);
-        Preview.HorizontalAlignment = col == 0 ? HorizontalAlignment.Left : col == 1 ? HorizontalAlignment.Center : HorizontalAlignment.Right;
-        Preview.VerticalAlignment = row == 0 ? VerticalAlignment.Top : row == 1 ? VerticalAlignment.Center : VerticalAlignment.Bottom;
+        var (col, row) = Overlay.OverlayPlacement.Cell(_s.ForState(model.State).Appearance.Corner);
+        PreviewFit.HorizontalAlignment = col == 0 ? HorizontalAlignment.Left : col == 1 ? HorizontalAlignment.Center : HorizontalAlignment.Right;
+        PreviewFit.VerticalAlignment = row == 0 ? VerticalAlignment.Top : row == 1 ? VerticalAlignment.Center : VerticalAlignment.Bottom;
     }
 
     private void PreviewScene_Changed(object sender, RoutedEventArgs e) => ApplyScene();
@@ -406,7 +440,7 @@ public partial class SettingsWindow : Window
     private void Preset_Click(object sender, RoutedEventArgs e)
     {
         if ((sender as Button)?.Tag is not string id) return;
-        _s.Appearance.ApplyLook(Presets.Get(id));
+        EA.ApplyLook(Presets.Get(id));
         Rebind();
     }
 
@@ -415,9 +449,9 @@ public partial class SettingsWindow : Window
         if ((sender as Button)?.CommandParameter is not string prop) return;
         var p = typeof(AppearanceSettings).GetProperty(prop);
         if (p is null) return;
-        if (PickColor(p.GetValue(_s.Appearance) as string) is { } hex)
+        if (PickColor(p.GetValue(EA) as string) is { } hex)
         {
-            p.SetValue(_s.Appearance, hex);
+            p.SetValue(EA, hex);
             Rebind();
         }
     }
@@ -456,7 +490,7 @@ public partial class SettingsWindow : Window
                 rb.Checked += (_, _) =>
                 {
                     if (_loading) return;
-                    _s.Appearance.Corner = corner;
+                    EA.Corner = corner;
                 };
                 PositionGrid.Children.Add(rb);
             }
@@ -465,14 +499,16 @@ public partial class SettingsWindow : Window
     private void LoadMonitorChoices()
     {
         var monitors = Overlay.Monitors.All();
-        var a = _s.Appearance;
+        var a = EA;
 
-        var active = new List<Choice> { new(Loc.T("mon.game"), MonitorChoice.Game) };
+        // The AI card has no game window to follow: main monitor or a chosen one, and no idle row.
+        var first = _editAi ? new Choice(Loc.T("mon.primary"), MonitorChoice.Primary) : new Choice(Loc.T("mon.game"), MonitorChoice.Game);
+        var active = new List<Choice> { first };
         active.AddRange(monitors.Select(m => new Choice(m.Label, m.DeviceName)));
-        if (a.ActiveMonitor != MonitorChoice.Game && !active.Any(x => x.Value == a.ActiveMonitor))
+        if (a.ActiveMonitor != first.Value && !active.Any(x => x.Value == a.ActiveMonitor))
             active.Add(new Choice(Loc.F("mon.missing", a.ActiveMonitor), a.ActiveMonitor));
         ActiveMonitorCombo.ItemsSource = active;
-        ActiveMonitorCombo.SelectedItem = active.First(x => x.Value == a.ActiveMonitor);
+        ActiveMonitorCombo.SelectedItem = active.FirstOrDefault(x => x.Value == a.ActiveMonitor) ?? active[0];
 
         var idle = new List<Choice> { new(Loc.T("mon.primary"), MonitorChoice.Primary) };
         idle.AddRange(monitors.Select(m => new Choice(m.Label, m.DeviceName)));
@@ -486,7 +522,7 @@ public partial class SettingsWindow : Window
     private void ActiveMonitorCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_loading || ActiveMonitorCombo.SelectedItem is not Choice c) return;
-        _s.Appearance.ActiveMonitor = c.Value;
+        EA.ActiveMonitor = c.Value;
     }
 
     private void IdleMonitorCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -494,12 +530,12 @@ public partial class SettingsWindow : Window
         if (_loading || IdleMonitorCombo.SelectedItem is not Choice c) return;
         if (c.Value == Hidden)
         {
-            _s.Appearance.ShowWhenIdle = false;
+            EA.ShowWhenIdle = false;
         }
         else
         {
-            _s.Appearance.ShowWhenIdle = true;
-            _s.Appearance.IdleMonitor = c.Value;
+            EA.ShowWhenIdle = true;
+            EA.IdleMonitor = c.Value;
         }
     }
 
@@ -558,7 +594,7 @@ public partial class SettingsWindow : Window
     private void FieldColor_Click(object sender, RoutedEventArgs e)
     {
         if (Ctx<FieldRow>(sender) is not { } row) return;
-        if (PickColor(row.Color ?? _s.Appearance.ActiveColor) is { } hex) { row.Color = hex; ScheduleSave(); }
+        if (PickColor(row.Color ?? EA.ActiveColor) is { } hex) { row.Color = hex; ScheduleSave(); }
     }
 
     private void FieldColorClear_Click(object sender, RoutedEventArgs e)

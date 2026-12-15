@@ -42,7 +42,17 @@ public static class Snapshot
                 sv.ScrollToHome();
             }
         }
-        // the other language, appearance page
+        // the AI card on the Appearance and Fields pages, then back to the game card
+        ((System.Windows.Controls.RadioButton)settings.FindName("EditAiA")).IsChecked = true;
+        navItems[1].IsChecked = true;
+        await Task.Delay(1500);
+        await CaptureScreen(settings, Path.Combine(dir, "settings_1_ai.png"));
+        navItems[2].IsChecked = true;
+        await Task.Delay(1000);
+        await CaptureScreen(settings, Path.Combine(dir, "settings_2_ai.png"));
+        ((System.Windows.Controls.RadioButton)settings.FindName("EditGameF")).IsChecked = true;
+        await Task.Delay(500);
+
         // the other language, through the language combo (items: auto, hu, en), then back to auto
         var langCombo = (System.Windows.Controls.ComboBox)settings.FindName("LanguageCombo");
         langCombo.SelectedIndex = Loc.Lang == "hu" ? 2 : 1;
@@ -156,7 +166,7 @@ public static class Snapshot
         }), OverlayState.Active);
         Shot("6_big_font", Make(s => s.Appearance.FontSizePt = 16), OverlayState.Active);
         Shot("7_ai_card", Make(), OverlayState.Ai);
-        Shot("8_ai_all_fields", Make(s => { foreach (var f in s.Groups.First(g => g.Id == "ai").Fields) f.Enabled = true; }), OverlayState.Ai);
-        Shot("9_ai_compact", Make(s => s.Appearance.ApplyLook(Presets.Get(Presets.Compact))), OverlayState.Ai);
+        Shot("8_ai_all_fields", Make(s => { foreach (var f in s.AiGroups!.First(g => g.Id == "ai").Fields) f.Enabled = true; }), OverlayState.Ai);
+        Shot("9_ai_compact", Make(s => s.AiAppearance!.ApplyLook(Presets.Get(Presets.Compact))), OverlayState.Ai);
     }
 }

@@ -107,26 +107,15 @@ public sealed class SettingsStore
         s.Ai ??= new();
         s.Groups = FieldCatalog.Normalize(s.Groups);
 
-        var a = s.Appearance;
-        a.FontSizePt = Math.Clamp(a.FontSizePt, 8, 72);
-        a.OutlineWidthPx = Math.Clamp(a.OutlineWidthPx, 0, 4);
-        a.ActiveOpacity = Math.Clamp(a.ActiveOpacity, 0.05, 1);
-        a.IdleOpacity = Math.Clamp(a.IdleOpacity, 0.05, 1);
-        a.LabelOpacity = Math.Clamp(a.LabelOpacity, 0.2, 1);
-        a.BackgroundOpacity = Math.Clamp(a.BackgroundOpacity, 0, 1);
-        a.AccentColor = string.IsNullOrWhiteSpace(a.AccentColor) ? "#22D3EE" : a.AccentColor;
-        a.WarnColor = string.IsNullOrWhiteSpace(a.WarnColor) ? "#F59E0B" : a.WarnColor;
-        a.BackgroundColor = string.IsNullOrWhiteSpace(a.BackgroundColor) ? "#0B0F14" : a.BackgroundColor;
-        a.OffsetX = Math.Clamp(a.OffsetX, 0, 4000);
-        a.OffsetY = Math.Clamp(a.OffsetY, 0, 4000);
-        a.GraphWidthPx = Math.Clamp(a.GraphWidthPx, 60, 1200);
-        a.GraphHeightPx = Math.Clamp(a.GraphHeightPx, 16, 400);
-        a.GraphSeconds = Math.Clamp(a.GraphSeconds, 1, 10);
-        a.FontFamily = string.IsNullOrWhiteSpace(a.FontFamily) ? "Segoe UI" : a.FontFamily;
-        a.FontWeight = string.IsNullOrWhiteSpace(a.FontWeight) ? "SemiBold" : a.FontWeight;
-        a.ActiveMonitor = string.IsNullOrWhiteSpace(a.ActiveMonitor) ? MonitorChoice.Game : a.ActiveMonitor;
-        a.IdleMonitor = string.IsNullOrWhiteSpace(a.IdleMonitor) ? MonitorChoice.Primary : a.IdleMonitor;
-        if (!Enum.IsDefined(a.Corner)) a.Corner = Corner.TopLeft;
+        // v2.2.0: the AI card gets its own settings; the first time they are a copy of the game card's.
+        s.AiAppearance ??= JsonSerializer.Deserialize<AppearanceSettings>(JsonSerializer.Serialize(s.Appearance, Json), Json)!;
+        // The AI card has no game window to follow: "game's monitor" means the main monitor.
+        if (s.AiAppearance.ActiveMonitor == MonitorChoice.Game || string.IsNullOrWhiteSpace(s.AiAppearance.ActiveMonitor))
+            s.AiAppearance.ActiveMonitor = MonitorChoice.Primary;
+        s.AiGroups = FieldCatalog.Normalize(s.AiGroups ?? JsonSerializer.Deserialize<List<GroupSetting>>(JsonSerializer.Serialize(s.Groups, Json), Json));
+
+        SanitizeLook(s.Appearance);
+        SanitizeLook(s.AiAppearance);
 
         var d = s.Detection;
         d.FpsThreshold = Math.Clamp(d.FpsThreshold, 1, 1000);
@@ -147,5 +136,28 @@ public sealed class SettingsStore
         s.Ai.Processes = (s.Ai.Processes ?? []).Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         if (string.IsNullOrWhiteSpace(s.Hotkey.Key)) s.Hotkey = new HotkeySettings();
         return s;
+    }
+
+    private static void SanitizeLook(AppearanceSettings a)
+    {
+        a.FontSizePt = Math.Clamp(a.FontSizePt, 8, 72);
+        a.OutlineWidthPx = Math.Clamp(a.OutlineWidthPx, 0, 4);
+        a.ActiveOpacity = Math.Clamp(a.ActiveOpacity, 0.05, 1);
+        a.IdleOpacity = Math.Clamp(a.IdleOpacity, 0.05, 1);
+        a.LabelOpacity = Math.Clamp(a.LabelOpacity, 0.2, 1);
+        a.BackgroundOpacity = Math.Clamp(a.BackgroundOpacity, 0, 1);
+        a.AccentColor = string.IsNullOrWhiteSpace(a.AccentColor) ? "#22D3EE" : a.AccentColor;
+        a.WarnColor = string.IsNullOrWhiteSpace(a.WarnColor) ? "#F59E0B" : a.WarnColor;
+        a.BackgroundColor = string.IsNullOrWhiteSpace(a.BackgroundColor) ? "#0B0F14" : a.BackgroundColor;
+        a.OffsetX = Math.Clamp(a.OffsetX, 0, 4000);
+        a.OffsetY = Math.Clamp(a.OffsetY, 0, 4000);
+        a.GraphWidthPx = Math.Clamp(a.GraphWidthPx, 60, 1200);
+        a.GraphHeightPx = Math.Clamp(a.GraphHeightPx, 16, 400);
+        a.GraphSeconds = Math.Clamp(a.GraphSeconds, 1, 10);
+        a.FontFamily = string.IsNullOrWhiteSpace(a.FontFamily) ? "Segoe UI" : a.FontFamily;
+        a.FontWeight = string.IsNullOrWhiteSpace(a.FontWeight) ? "SemiBold" : a.FontWeight;
+        a.ActiveMonitor = string.IsNullOrWhiteSpace(a.ActiveMonitor) ? MonitorChoice.Game : a.ActiveMonitor;
+        a.IdleMonitor = string.IsNullOrWhiteSpace(a.IdleMonitor) ? MonitorChoice.Primary : a.IdleMonitor;
+        if (!Enum.IsDefined(a.Corner)) a.Corner = Corner.TopLeft;
     }
 }

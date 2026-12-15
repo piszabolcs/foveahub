@@ -110,6 +110,61 @@ public sealed class SettingsStoreTests : IDisposable
     }
 
     [Fact]
+    public void V2_1_file_gets_an_ai_card_copied_from_the_game_card_on_the_main_monitor()
+    {
+        File.WriteAllText(PathJson, """
+            { "schemaVersion": 2,
+              "appearance": { "corner": "bottomLeft", "fontSizePt": 14, "activeMonitor": "game", "accentColor": "#FF0000" },
+              "groups": [ { "id": "cpu", "title": "CPU", "fields": [ { "id": "cputemp", "enabled": false } ] } ] }
+            """);
+        var s = new SettingsStore(PathJson).Load();
+        var ai = s.AiAppearance!;
+        Assert.NotSame(s.Appearance, ai);
+        Assert.Equal(Corner.BottomLeft, ai.Corner);
+        Assert.Equal(14, ai.FontSizePt);
+        Assert.Equal("#FF0000", ai.AccentColor);
+        Assert.Equal(MonitorChoice.Primary, ai.ActiveMonitor); // no game window to follow
+        Assert.Equal(MonitorChoice.Game, s.Appearance.ActiveMonitor);
+        Assert.Equal(s.Groups.Select(g => g.Id), s.AiGroups!.Select(g => g.Id));
+        Assert.False(s.AiGroups!.First(g => g.Id == "cpu").Fields.First(f => f.Id == F.CpuTemp).Enabled);
+        Assert.NotSame(s.Groups[0], s.AiGroups[0]);
+    }
+
+    [Fact]
+    public void Ai_card_is_saved_apart_from_the_game_card()
+    {
+        var store = new SettingsStore(PathJson);
+        var s = store.Load();
+        s.AiAppearance!.Corner = Corner.Center;
+        s.AiAppearance.ActiveMonitor = @"\\.\DISPLAY2";
+        s.AiAppearance.FontSizePt = 20;
+        s.AiGroups!.First(g => g.Id == "gpu").Fields.ForEach(f => f.Enabled = false);
+        store.Save(s);
+
+        var r = new SettingsStore(PathJson).Load();
+        Assert.Equal(Corner.Center, r.AiAppearance!.Corner);
+        Assert.Equal(@"\\.\DISPLAY2", r.AiAppearance.ActiveMonitor);
+        Assert.Equal(20, r.AiAppearance.FontSizePt);
+        Assert.Equal(Corner.TopRight, r.Appearance.Corner);
+        Assert.Equal(11, r.Appearance.FontSizePt);
+        Assert.All(r.AiGroups!.First(g => g.Id == "gpu").Fields, f => Assert.False(f.Enabled));
+        Assert.Contains(r.Groups.First(g => g.Id == "gpu").Fields, f => f.Enabled);
+    }
+
+    [Fact]
+    public void ForState_gives_the_ai_card_only_in_ai_mode()
+    {
+        var s = SettingsStore.Sanitize(new AppSettings());
+        Assert.Same(s, s.ForState(FoveaHub.Detection.OverlayState.Active));
+        Assert.Same(s, s.ForState(FoveaHub.Detection.OverlayState.Idle));
+        var ai = s.ForState(FoveaHub.Detection.OverlayState.Ai);
+        Assert.Same(s.AiAppearance, ai.Appearance);
+        Assert.Same(s.AiGroups, ai.Groups);
+        Assert.Same(s.General, ai.General);
+        Assert.Same(ai.Appearance, ai.ForState(FoveaHub.Detection.OverlayState.Ai).Appearance);
+    }
+
+    [Fact]
     public void V1_file_gets_the_new_look_but_keeps_position_monitors_and_fields()
     {
         File.WriteAllText(PathJson, """

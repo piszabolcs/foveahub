@@ -59,7 +59,7 @@ public sealed class OverlayWindow : Window
     /// <param name="gameWindow">Main window of the game, or zero when idle.</param>
     public void Update(OverlayModel model, AppSettings settings, IntPtr gameWindow)
     {
-        _settings = settings;
+        _settings = settings.ForState(model.State); // the AI card has its own monitor and position
         _targetWindow = gameWindow;
         _view.SetModel(model, settings);
         UpdateVisibility(model);
@@ -88,7 +88,7 @@ public sealed class OverlayWindow : Window
     {
         if (_hwnd == IntPtr.Zero || _settings is null || !IsVisible) return;
         var a = _settings.Appearance;
-        // AI mode uses the in-game monitor choice; with "game's monitor" and no game window that is the primary.
+        // In AI mode _settings is the AI card's: its ActiveMonitor is "primary" or a device name (no game window to follow).
         bool active = _lastModel?.State is OverlayState.Active or OverlayState.Ai;
 
         // Target monitor: while a game runs, the game's monitor or a chosen one; without a game, a chosen one or the primary.

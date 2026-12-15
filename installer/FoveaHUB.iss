@@ -1,10 +1,10 @@
-﻿; FoveaHUB installer (Inno Setup 6).
+; FoveaHUB installer (Inno Setup 6).
 ; Build: run build.ps1 in the repository root (publishes, then compiles this script).
 
 #define AppName "FoveaHUB"
 #define LegacyName "GameOverlay"
 #ifndef AppVersion
-  #define AppVersion "2.1.0"
+  #define AppVersion "2.2.0"
 #endif
 #define PublishDir "..\publish"
 

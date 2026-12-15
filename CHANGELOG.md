@@ -2,6 +2,14 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
+## [2.2.0] - 2026-12-15
+
+### Added
+- The AI card has its own settings: monitor, place on the 3×3 grid and offset, fields and the whole look (colours, font, opacity, presets). A "Which card are you editing? Game card / AI card" switch at the top of the Appearance and Fields pages. On update the AI card starts as a copy of the game card, on the main monitor.
+
+### Fixed
+- Appearance page live preview: a card larger than the preview box (e.g. the AI card) is scaled down to fit instead of being cut off, and the preview state buttons no longer overlap the title.
+
 ## [2.1.0] - 2026-12-15
 
 ### Added

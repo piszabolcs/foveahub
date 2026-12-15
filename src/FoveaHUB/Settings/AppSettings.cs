@@ -1,6 +1,6 @@
-namespace FoveaHub.Settings;
+﻿namespace FoveaHub.Settings;
 
-/// <summary>Position on the 3×3 grid. The first four keep their v1.0 names so old settings.json files load unchanged.</summary>
+/// <summary>Position on the 3Ă—3 grid. The first four keep their v1.0 names so old settings.json files load unchanged.</summary>
 public enum Corner { TopLeft, TopRight, BottomLeft, BottomRight, TopCenter, MiddleLeft, Center, MiddleRight, BottomCenter }
 public enum OverlayLayout { Rows, SingleLine }
 
@@ -17,6 +17,26 @@ public sealed class AppSettings
     public GeneralSettings General { get; set; } = new();
     public RecordingSettings Recording { get; set; } = new();
     public AiSettings Ai { get; set; } = new();
+
+    /// <summary>The AI card's own look, monitor (ActiveMonitor: "primary" or a device name) and position. Null until first load fills it.</summary>
+    public AppearanceSettings? AiAppearance { get; set; }
+    /// <summary>The AI card's own fields. Null until first load fills it.</summary>
+    public List<GroupSetting>? AiGroups { get; set; }
+
+    /// <summary>
+    /// The settings the overlay uses in <paramref name="state"/>: in AI mode a shallow copy whose Appearance and Groups
+    /// are the AI card's; otherwise this object itself.
+    /// </summary>
+    public AppSettings ForState(global::FoveaHub.Detection.OverlayState state)
+    {
+        if (state != global::FoveaHub.Detection.OverlayState.Ai) return this;
+        return new AppSettings
+        {
+            SchemaVersion = SchemaVersion, Appearance = AiAppearance ?? Appearance, Groups = AiGroups ?? Groups,
+            Detection = Detection, Hotkey = Hotkey, General = General, Recording = Recording, Ai = Ai,
+            AiAppearance = AiAppearance, AiGroups = AiGroups,
+        };
+    }
 }
 
 public sealed class AppearanceSettings

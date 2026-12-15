@@ -171,6 +171,13 @@
                 <StackPanel Style="{StaticResource Page}" x:Name="AppearancePanel">
                     <TextBlock Text="{ui:T nav.appearance}" Style="{StaticResource PageTitle}" />
                     <TextBlock Text="{ui:T pg.appearance.sub}" Style="{StaticResource Hint}" FontSize="13" Margin="0,4,0,20" />
+                    <Border Style="{StaticResource Card}" Padding="16,10" HorizontalAlignment="Left">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{ui:T prof.title}" Style="{StaticResource FormLabel}" VerticalAlignment="Center" Margin="0,0,16,0" />
+                            <RadioButton x:Name="EditGameA" Content="{ui:T prof.game}" GroupName="profA" IsChecked="True" Margin="0,0,16,0" Checked="Profile_Checked" />
+                            <RadioButton x:Name="EditAiA" Content="{ui:T prof.ai}" GroupName="profA" Checked="Profile_Checked" />
+                        </StackPanel>
+                    </Border>
 
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -213,7 +220,7 @@
                                                 Tag="{Binding Appearance.WarnColor, Converter={StaticResource HexBrush}}" />
                                         <Button Style="{StaticResource BigSwatch}" Content="{ui:T app.c.value}" Click="ThemeColor_Click" CommandParameter="ActiveColor"
                                                 Tag="{Binding Appearance.ActiveColor, Converter={StaticResource HexBrush}}" />
-                                        <Button Style="{StaticResource BigSwatch}" Content="{ui:T app.c.idle}" Click="ThemeColor_Click" CommandParameter="IdleColor"
+                                        <Button x:Name="IdleColorBtn" Style="{StaticResource BigSwatch}" Content="{ui:T app.c.idle}" Click="ThemeColor_Click" CommandParameter="IdleColor"
                                                 Tag="{Binding Appearance.IdleColor, Converter={StaticResource HexBrush}}" />
                                         <Button Style="{StaticResource BigSwatch}" Content="{ui:T app.c.bg}" Click="ThemeColor_Click" CommandParameter="BackgroundColor"
                                                 Tag="{Binding Appearance.BackgroundColor, Converter={StaticResource HexBrush}}" />
@@ -228,14 +235,14 @@
                                         <Slider Grid.Column="1" Minimum="0" Maximum="1" SmallChange="0.05" LargeChange="0.1" TickFrequency="0.05" IsSnapToTickEnabled="True"
                                                 Value="{Binding Appearance.BackgroundOpacity}" VerticalAlignment="Center" Margin="0,6" />
                                         <TextBlock Grid.Column="2" Style="{StaticResource ValueText}" Text="{Binding Appearance.BackgroundOpacity, Converter={StaticResource Percent}}" />
-                                        <TextBlock Grid.Row="1" Text="{ui:T app.opacity.active}" Style="{StaticResource FormLabel}" />
+                                        <TextBlock x:Name="ActiveOpacityLabel" Grid.Row="1" Text="{ui:T app.opacity.active}" Style="{StaticResource FormLabel}" />
                                         <Slider Grid.Row="1" Grid.Column="1" Minimum="0.05" Maximum="1" SmallChange="0.05" LargeChange="0.1" TickFrequency="0.05" IsSnapToTickEnabled="True"
                                                 Value="{Binding Appearance.ActiveOpacity}" VerticalAlignment="Center" Margin="0,6" />
                                         <TextBlock Grid.Row="1" Grid.Column="2" Style="{StaticResource ValueText}" Text="{Binding Appearance.ActiveOpacity, Converter={StaticResource Percent}}" />
-                                        <TextBlock Grid.Row="2" Text="{ui:T app.opacity.idle}" Style="{StaticResource FormLabel}" />
-                                        <Slider Grid.Row="2" Grid.Column="1" Minimum="0.05" Maximum="1" SmallChange="0.05" LargeChange="0.1" TickFrequency="0.05" IsSnapToTickEnabled="True"
+                                        <TextBlock x:Name="IdleOpacityLabel" Grid.Row="2" Text="{ui:T app.opacity.idle}" Style="{StaticResource FormLabel}" />
+                                        <Slider x:Name="IdleOpacitySlider" Grid.Row="2" Grid.Column="1" Minimum="0.05" Maximum="1" SmallChange="0.05" LargeChange="0.1" TickFrequency="0.05" IsSnapToTickEnabled="True"
                                                 Value="{Binding Appearance.IdleOpacity}" VerticalAlignment="Center" Margin="0,6" />
-                                        <TextBlock Grid.Row="2" Grid.Column="2" Style="{StaticResource ValueText}" Text="{Binding Appearance.IdleOpacity, Converter={StaticResource Percent}}" />
+                                        <TextBlock x:Name="IdleOpacityValue" Grid.Row="2" Grid.Column="2" Style="{StaticResource ValueText}" Text="{Binding Appearance.IdleOpacity, Converter={StaticResource Percent}}" />
                                         <TextBlock Grid.Row="3" Text="{ui:T app.labelopacity}" Style="{StaticResource FormLabel}" />
                                         <Slider Grid.Row="3" Grid.Column="1" Minimum="0.2" Maximum="1" SmallChange="0.05" LargeChange="0.1" TickFrequency="0.05" IsSnapToTickEnabled="True"
                                                 Value="{Binding Appearance.LabelOpacity}" VerticalAlignment="Center" Margin="0,6" />
@@ -288,11 +295,11 @@
                                         <RadioButton Content="{ui:T app.layout.single}" GroupName="layout"
                                                      IsChecked="{Binding Appearance.Layout, Converter={StaticResource EnumMatch}, ConverterParameter=SingleLine}" />
                                     </WrapPanel>
-                                    <TextBlock Grid.Row="2" Text="{ui:T app.mon.active}" Style="{StaticResource FormLabel}" />
+                                    <TextBlock x:Name="ActiveMonLabel" Grid.Row="2" Text="{ui:T app.mon.active}" Style="{StaticResource FormLabel}" />
                                     <ComboBox x:Name="ActiveMonitorCombo" Grid.Row="2" Grid.Column="1" Margin="0,3" DisplayMemberPath="Text"
                                               SelectionChanged="ActiveMonitorCombo_SelectionChanged" />
-                                    <TextBlock Grid.Row="3" Text="{ui:T app.mon.idle}" Style="{StaticResource FormLabel}" />
-                                    <DockPanel Grid.Row="3" Grid.Column="1" Margin="0,3">
+                                    <TextBlock x:Name="IdleMonLabel" Grid.Row="3" Text="{ui:T app.mon.idle}" Style="{StaticResource FormLabel}" />
+                                    <DockPanel x:Name="IdleMonRow" Grid.Row="3" Grid.Column="1" Margin="0,3">
                                         <Button DockPanel.Dock="Right" Content="{ui:T app.identify}" Click="Identify_Click" Margin="8,0,0,0"
                                                 ToolTip="{ui:T app.identify.tip}" />
                                         <ComboBox x:Name="IdleMonitorCombo" DisplayMemberPath="Text" SelectionChanged="IdleMonitorCombo_SelectionChanged" />
@@ -378,17 +385,18 @@
                         <StackPanel Grid.Column="2">
                             <Border Style="{StaticResource Card}">
                                 <StackPanel>
-                                    <DockPanel Margin="0,0,0,10">
-                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                            <RadioButton x:Name="PreviewActive" Content="{ui:T pv.active}" IsChecked="True" Margin="0,0,8,0" GroupName="pv" />
-                                            <RadioButton x:Name="PreviewIdle" Content="{ui:T pv.idle}" GroupName="pv" Margin="0,0,8,0" />
-                                            <RadioButton x:Name="PreviewAi" Content="{ui:T pv.ai}" GroupName="pv" />
-                                        </StackPanel>
-                                        <TextBlock Text="{ui:T pv.title}" Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" />
-                                    </DockPanel>
+                                    <TextBlock Text="{ui:T pv.title}" Style="{StaticResource SectionTitle}" />
+                                    <WrapPanel Margin="0,0,0,10">
+                                        <RadioButton x:Name="PreviewActive" Content="{ui:T pv.active}" IsChecked="True" Margin="0,0,16,4" GroupName="pv" />
+                                        <RadioButton x:Name="PreviewIdle" Content="{ui:T pv.idle}" GroupName="pv" Margin="0,0,16,4" />
+                                        <RadioButton x:Name="PreviewAi" Content="{ui:T pv.ai}" GroupName="pv" Margin="0,0,0,4" />
+                                    </WrapPanel>
                                     <Border x:Name="PreviewBox" CornerRadius="8" ClipToBounds="True" Height="330" BorderBrush="{StaticResource PanelBorder}" BorderThickness="1">
                                         <Grid>
-                                            <ov:OverlayView x:Name="Preview" Margin="12" />
+                                            <!-- A card larger than the box is scaled down to fit, never up. -->
+                                            <Viewbox x:Name="PreviewFit" Stretch="Uniform" StretchDirection="DownOnly" Margin="12">
+                                                <ov:OverlayView x:Name="Preview" />
+                                            </Viewbox>
                                         </Grid>
                                     </Border>
                                     <CheckBox x:Name="PreviewSceneToggle" Style="{StaticResource ToggleRow}" Content="{ui:T pv.scene.show}" IsChecked="True" Margin="0,12,0,4"
@@ -417,6 +425,13 @@
                 <StackPanel Style="{StaticResource Page}" MaxWidth="980" HorizontalAlignment="Left">
                     <TextBlock Text="{ui:T nav.fields}" Style="{StaticResource PageTitle}" />
                     <TextBlock Text="{ui:T pg.fields.sub}" Style="{StaticResource Hint}" FontSize="13" Margin="0,4,0,20" />
+                    <Border Style="{StaticResource Card}" Padding="16,10" HorizontalAlignment="Left">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{ui:T prof.title}" Style="{StaticResource FormLabel}" VerticalAlignment="Center" Margin="0,0,16,0" />
+                            <RadioButton x:Name="EditGameF" Content="{ui:T prof.game}" GroupName="profF" IsChecked="True" Margin="0,0,16,0" Checked="Profile_Checked" />
+                            <RadioButton x:Name="EditAiF" Content="{ui:T prof.ai}" GroupName="profF" Checked="Profile_Checked" />
+                        </StackPanel>
+                    </Border>
                     <ItemsControl x:Name="GroupList">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="{x:Type ui:GroupRow}">
