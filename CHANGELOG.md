@@ -2,6 +2,22 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [SemVer](https://semver.org/).
 
+## [2.2.2] - 2026-12-19
+
+### Added
+- Crash watcher: a small second FoveaHUB process starts the app again after a crash (after 5, 20 and 60 s; it gives up after 3 restarts in 10 minutes). Quitting the app or ending it in Task Manager does not bring it back.
+
+### Fixed
+- The app crashed and stayed closed when the AMD graphics driver was updated while its sensors were being read. An integrated GPU that is not shown is now read only once, for the graphics card list, when there is a dedicated one.
+- The Windows "system error" box that can appear after a crash no longer has to be closed by hand before the app can start again.
+
+## [2.2.1] - 2026-12-15
+
+### Fixed
+- A game with light GPU load (capped FPS, menus, CPU-bound scenes) was not detected as a game and switched on AI mode instead. A program that draws frames is no longer AI work unless it is on the AI program list, and a program holding at least 1.5 GB of its own video memory counts as a game even when total GPU load stays under the threshold.
+- No FPS and no game detection at all: ETW sessions left behind by PresentMon processes that were killed instead of stopped (old GameOverlay and test instances) used up the 8 sessions Windows allows for the graphics kernel provider, so a new capture started but received no frames. The app now stops leftover GameOverlay/FoveaHUB sessions when it starts and ends its own session on exit.
+- Frames that PresentMon writes as <unknown> (a process whose name it cannot read) get their name by process id instead of being dropped.
+
 ## [2.2.0] - 2026-12-15
 
 ### Added

@@ -118,6 +118,21 @@ public class GameDetectorTests
     }
 
     [Fact]
+    public void Light_game_with_its_own_video_memory_is_detected_despite_low_gpu_load()
+    {
+        var d = Make();
+        var game = new[] { C(10, "LOTF2-Win64-Shipping.exe", 60) };
+        for (double t = 0; t <= 5.5; t += 0.25) d.Tick(t, game, 35, _ => true, vramMbOf: pid => pid == 10 ? 3900 : null);
+        Assert.Equal(OverlayState.Active, d.State);
+        Assert.Equal("LOTF2-Win64-Shipping.exe", d.GameName);
+
+        var small = Make();
+        var app = new[] { C(11, "someapp.exe", 60) };
+        for (double t = 0; t <= 10; t += 0.25) small.Tick(t, app, 35, _ => true, vramMbOf: _ => 400);
+        Assert.Equal(OverlayState.Idle, small.State); // a light app with little video memory stays idle
+    }
+
+    [Fact]
     public void Browser_video_never_activates()
     {
         var d = Make();

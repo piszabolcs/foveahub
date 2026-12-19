@@ -17,7 +17,6 @@ namespace FoveaHub;
 /// </summary>
 public partial class App : Application
 {
-    private static string MutexName => @"Local\FoveaHUB.SingleInstance.psz" + AppPaths.InstanceSuffix;
     private Mutex? _mutex;
     private AppController? _controller;
 
@@ -69,7 +68,7 @@ public partial class App : Application
             return;
         }
 
-        if (AnotherInstanceRunning())
+        if (AppPaths.InstanceRunning())
         {
             HotkeyService.SignalRunningInstance();
             Shutdown();
@@ -82,7 +81,7 @@ public partial class App : Application
             return;
         }
 
-        _mutex = new Mutex(true, MutexName, out var created);
+        _mutex = new Mutex(true, AppPaths.MutexName, out var created);
         if (!created)
         {
             HotkeyService.SignalRunningInstance();
@@ -92,25 +91,24 @@ public partial class App : Application
 
         if (AppPaths.InstanceSuffix.Length == 0) LegacyMigration.RemoveLegacyTask();
 
+        var ui = Array.IndexOf(args, "--ui-snapshot");
+        if (ui < 0) Watchdog.Start(args);
+        StartCrashTest(args);
+
         _controller = new AppController();
         _controller.Start();
 
-        var ui = Array.IndexOf(args, "--ui-snapshot");
         if (ui >= 0 && ui + 1 < args.Length)
             Snapshot.RunUi(_controller, args[ui + 1], ui + 2 < args.Length && int.TryParse(args[ui + 2], out var w) ? w : 2);
     }
 
-    private static bool AnotherInstanceRunning()
+
+    /// <summary>--crash-after &lt;sec&gt;, only with --data-dir: a real access violation on a worker thread, to test the crash watcher.</summary>
+    private static void StartCrashTest(string[] args)
     {
-        try
-        {
-            if (Mutex.TryOpenExisting(MutexName, out var m)) { m.Dispose(); return true; }
-            return false;
-        }
-        catch (UnauthorizedAccessException)
-        {
-            return true; // exists, owned by the elevated instance
-        }
+        var i = Array.IndexOf(args, "--crash-after");
+        if (i < 0 || AppPaths.InstanceSuffix.Length == 0 || i + 1 >= args.Length || !int.TryParse(args[i + 1], out var sec)) return;
+        Task.Delay(TimeSpan.FromSeconds(sec)).ContinueWith(_ => System.Runtime.InteropServices.Marshal.ReadInt32(new IntPtr(0x10000000)));
     }
 
     /// <summary>Hands over to an elevated instance. False when the user declined UAC: continue without elevation.</summary>

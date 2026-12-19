@@ -46,6 +46,18 @@ public class SensorMapTests
         S(SensorType.Load, "D3D 3D", 12), S(SensorType.Power, "GPU Power", 6), S(SensorType.SmallData, "D3D Shared Memory Used", 800),
     ]);
 
+    [Fact]
+    public void An_unused_integrated_gpu_is_read_only_once()
+    {
+        HwReading[] both = [AmdCpu, AmdApu, Nvidia];
+        Assert.True(SensorMap.NeedsRead(AmdApu.Id, [], "auto"));          // first read, for the choice list
+        Assert.False(SensorMap.NeedsRead(AmdApu.Id, both, "auto"));
+        Assert.False(SensorMap.NeedsRead(AmdApu.Id, both, Nvidia.Id));
+        Assert.True(SensorMap.NeedsRead(AmdApu.Id, both, AmdApu.Id));     // the user chose it
+        Assert.True(SensorMap.NeedsRead(Nvidia.Id, both, "auto"));
+        Assert.True(SensorMap.NeedsRead(AmdCpu.Id, both, "auto"));
+        Assert.True(SensorMap.NeedsRead(AmdApu.Id, [AmdCpu, AmdApu], "auto")); // the only GPU
+    }
     private static readonly HwReading IntelHybridCpu = new("/intelcpu/0", HwKind.Cpu, "Intel Core i7-14700K",
     [
         S(SensorType.Load, "CPU Total", 35), S(SensorType.Load, "CPU Core Max", 90),
@@ -198,6 +210,16 @@ public class AiTests
     public void The_game_itself_is_never_ai()
     {
         Assert.Null(AiDetector.Pick([new(42, "python.exe", 8000, 99)], Settings, Black, false, gamePid: 42));
+    }
+
+    [Fact]
+    public void A_program_that_draws_frames_is_not_ai_unless_listed()
+    {
+        // A game the detector has not taken yet (light GPU load) must not become AI mode.
+        Assert.Null(AiDetector.Pick([new(50, "LOTF2-Win64-Shipping.exe", 3900, 40)], Settings, Black, false, null, presenting: [50]));
+        Assert.Equal("LOTF2-Win64-Shipping.exe", AiDetector.Pick([new(50, "LOTF2-Win64-Shipping.exe", 3900, 40)], Settings, Black, false, null)?.Name);
+        // A known AI program with a window (e.g. LM Studio) still counts.
+        Assert.Equal("LM Studio.exe", AiDetector.Pick([new(51, "LM Studio.exe", 6000, 90)], Settings, Black, false, null, presenting: [51])?.Name);
     }
 
     [Fact]

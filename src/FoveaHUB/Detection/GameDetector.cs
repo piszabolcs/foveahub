@@ -8,13 +8,15 @@ public enum OverlayState { Idle, Active, Ai }
 /// <summary>
 /// Idle/Active state machine.
 /// Active: a candidate keeps FPS above fpsThreshold for detectSeconds while the average GPU load is above
-/// gpuLoadThreshold (whitelisted: 2 s, no GPU condition). Among several, the one with the largest own GPU
+/// gpuLoadThreshold or the process holds GameVramMb of its own video memory (whitelisted: 2 s, no GPU condition). Among several, the one with the largest own GPU
 /// busy share wins (falls back to highest FPS) so a 60 FPS chat app cannot steal the overlay from the game.
 /// Idle: the game exits, or stays below the FPS threshold / silent for exitDelaySeconds.
 /// </summary>
 public sealed class GameDetector
 {
     private const double WhitelistSeconds = 2;
+    /// <summary>A process holding this much of its own video memory is a game even when the GPU is not busy (light or capped games).</summary>
+    public const double GameVramMb = 1536;
 
     private sealed class Track
     {
@@ -61,15 +63,16 @@ public sealed class GameDetector
     /// <param name="gpuLoadPct">Total GPU load from the sensors, null if unknown.</param>
     /// <param name="processAlive">Whether a pid still exists.</param>
     /// <param name="whitelistedRunning">Only used when FPS data is unavailable (no permission): running whitelisted processes.</param>
+    /// <param name="vramMbOf">Dedicated video memory of a pid in MB (Windows GPU counters), null if unknown.</param>
     public void Tick(double now, IReadOnlyList<Candidate> candidates, double? gpuLoadPct, Func<int, bool> processAlive,
-        IReadOnlyList<(int Pid, string Name)>? whitelistedRunning = null)
+        IReadOnlyList<(int Pid, string Name)>? whitelistedRunning = null, Func<int, double?>? vramMbOf = null)
     {
         if (State == OverlayState.Active)
         {
             TickActive(now, candidates, processAlive, whitelistedRunning);
             if (State == OverlayState.Active) return;
         }
-        TickIdle(now, candidates, gpuLoadPct, processAlive, whitelistedRunning);
+        TickIdle(now, candidates, gpuLoadPct, processAlive, whitelistedRunning, vramMbOf);
     }
 
     private void TickActive(double now, IReadOnlyList<Candidate> candidates, Func<int, bool> processAlive,
@@ -94,7 +97,7 @@ public sealed class GameDetector
     }
 
     private void TickIdle(double now, IReadOnlyList<Candidate> candidates, double? gpuLoadPct, Func<int, bool> processAlive,
-        IReadOnlyList<(int Pid, string Name)>? whitelistedRunning)
+        IReadOnlyList<(int Pid, string Name)>? whitelistedRunning, Func<int, double?>? vramMbOf)
     {
         var seen = new HashSet<int>();
         var qualified = new List<Candidate>();
@@ -113,7 +116,7 @@ public sealed class GameDetector
             bool ok = IsWhitelisted(c.ProcessName)
                 ? elapsed >= WhitelistSeconds
                 : elapsed >= _settings.DetectSeconds &&
-                  (t.GpuCount == 0 || t.GpuSum / t.GpuCount > _settings.GpuLoadThreshold);
+                  (t.GpuCount == 0 || t.GpuSum / t.GpuCount > _settings.GpuLoadThreshold || vramMbOf?.Invoke(c.ProcessId) >= GameVramMb);
             if (ok) qualified.Add(c);
         }
 

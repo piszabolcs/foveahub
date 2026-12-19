@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Reflection;
 
 namespace FoveaHub.Infrastructure;
@@ -19,6 +19,23 @@ public static class AppPaths
         uint h = 2166136261;
         foreach (var ch in DataDir.ToLowerInvariant()) { h ^= ch; h *= 16777619; }
         InstanceSuffix = "." + h.ToString("x8");
+    }
+
+    public static string MutexName => @"Local\FoveaHUB.SingleInstance.psz" + InstanceSuffix;
+
+    /// <summary>Whether an instance with this data dir is running (this process included).</summary>
+    public static bool InstanceRunning()
+    {
+        try
+        {
+            if (!Mutex.TryOpenExisting(MutexName, out var m)) return false;
+            m.Dispose();
+            return true;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return true; // exists, owned by the elevated instance
+        }
     }
 
     public static string SettingsFile => Path.Combine(DataDir, "settings.json");

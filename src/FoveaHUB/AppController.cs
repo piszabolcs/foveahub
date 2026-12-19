@@ -130,7 +130,9 @@ public sealed class AppController : IDisposable
                 _lastWhitelistScan = now;
                 _whitelistRunning = ScanWhitelist(s.Detection.Whitelist);
             }
-            _detector.Tick(now, candidates, sensors.GpuLoadPct, IsAlive, noFps ? _whitelistRunning : null);
+            var vram = sensors.GpuProcesses.GroupBy(p => p.Pid).ToDictionary(g => g.Key, g => g.Max(p => p.DedicatedMb));
+            _detector.Tick(now, candidates, sensors.GpuLoadPct, IsAlive, noFps ? _whitelistRunning : null,
+                p => vram.TryGetValue(p, out var mb) ? mb : null);
 
             FrameStats? stats = null;
             if (_detector.State == OverlayState.Active && _detector.GamePid is { } pid)
@@ -155,7 +157,8 @@ public sealed class AppController : IDisposable
 
             // AI mode only while no game runs; the game's process never counts as AI work.
             bool game = _detector.State == OverlayState.Active;
-            _ai.Tick(now, sensors.GpuProcesses, s.Ai, _aiBlacklist, _models.Latest.Count > 0, game ? _detector.GamePid : null);
+            var presenting = candidates.Where(c => c.Fps > s.Detection.FpsThreshold).Select(c => c.ProcessId).ToHashSet();
+            _ai.Tick(now, sensors.GpuProcesses, s.Ai, _aiBlacklist, _models.Latest.Count > 0, game ? _detector.GamePid : null, presenting);
             OverlayState = game ? OverlayState.Active : _ai.Active ? OverlayState.Ai : OverlayState.Idle;
 
             _loadHistory.Enqueue(sensors.GpuLoadPct ?? 0);

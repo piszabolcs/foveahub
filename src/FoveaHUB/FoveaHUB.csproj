@@ -10,7 +10,8 @@
     <LangVersion>latest</LangVersion>
     <RootNamespace>FoveaHub</RootNamespace>
     <AssemblyName>FoveaHUB</AssemblyName>
-    <Version>2.2.0</Version>
+    <StartupObject>FoveaHub.Program</StartupObject>
+    <Version>2.2.2</Version>
     <Product>FoveaHUB</Product>
     <Authors>psz</Authors>
     <ApplicationManifest>app.manifest</ApplicationManifest>

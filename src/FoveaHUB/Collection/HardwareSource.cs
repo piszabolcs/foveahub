@@ -15,6 +15,7 @@ public sealed class HardwareSource : IDisposable
     private Timer? _timer;
     private volatile SensorSnapshot _latest = SensorSnapshot.Empty;
     private bool _opened;
+    private IReadOnlyList<HwReading> _last = [];
 
     private readonly NvmlSource _nvml = new();
     private readonly GpuCounters _counters = new();
@@ -64,15 +65,22 @@ public sealed class HardwareSource : IDisposable
         var readings = new List<HwReading>();
         foreach (var hw in _computer.Hardware)
         {
+            var id = hw.Identifier.ToString();
+            if (!SensorMap.NeedsRead(id, _last, GpuSelection))
+            {
+                readings.Add(_last.First(h => h.Id == id));
+                continue;
+            }
             hw.Update();
             foreach (var sub in hw.SubHardware) sub.Update();
             var values = Sensors(hw)
                 .Where(s => s.Value is not null)
                 .Select(s => new SensorReading(s.SensorType, s.Name, s.Value!.Value))
                 .ToList();
-            readings.Add(new HwReading(hw.Identifier.ToString(), Kind(hw.HardwareType), hw.Name, values));
+            readings.Add(new HwReading(id, Kind(hw.HardwareType), hw.Name, values));
         }
 
+        _last = readings;
         Gpus = SensorMap.Gpus(readings);
         var snap = SensorMap.Build(readings, GpuSelection);
         if (snap.GpuKind == HwKind.GpuNvidia && snap.GpuName is { } name) snap = _nvml.Enrich(snap, name);

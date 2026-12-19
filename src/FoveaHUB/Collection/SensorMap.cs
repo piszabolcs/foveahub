@@ -96,6 +96,16 @@ public static partial class SensorMap
             .First();
     }
 
+    /// <summary>
+    /// False for an integrated GPU that is not shown: a dedicated one is there and the user did not choose the integrated one.
+    /// Its last reading is enough for the choice list, and a driver that is not called cannot crash the app.
+    /// </summary>
+    public static bool NeedsRead(string id, IReadOnlyList<HwReading> last, string? selection)
+    {
+        if (id == selection || last.FirstOrDefault(h => h.Id == id) is not { } hw) return true;
+        return !IsGpu(hw.Kind) || !IsIntegrated(hw) || !last.Any(h => IsGpu(h.Kind) && !IsIntegrated(h));
+    }
+
     public static bool IsIntegrated(HwReading gpu)
     {
         if (gpu.Kind == HwKind.GpuIntel)

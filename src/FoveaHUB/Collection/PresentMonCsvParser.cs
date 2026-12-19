@@ -9,6 +9,11 @@ namespace FoveaHub.Collection;
 public sealed class PresentMonCsvParser
 {
     private int _iApp = -1, _iPid = -1, _iQpc = -1, _iBetween = -1, _iGpuBusy = -1, _columnCount;
+    private readonly Func<int, string?>? _nameOf;
+
+    /// <param name="nameOf">Name of a pid ("game.exe") for lines PresentMon writes as &lt;unknown&gt;: protected processes,
+    /// e.g. games with Easy Anti-Cheat, whose name PresentMon cannot read. Null drops those lines.</param>
+    public PresentMonCsvParser(Func<int, string?>? nameOf = null) => _nameOf = nameOf;
 
     public bool HasHeader => _iApp >= 0;
 
@@ -41,7 +46,8 @@ public sealed class PresentMonCsvParser
             gpuBusy = gb;
 
         var name = parts[_iApp];
-        if (name.Length == 0 || name == "<unknown>") return null;
+        if (name.Length == 0 || name == "<unknown>") name = _nameOf?.Invoke(pid) ?? "";
+        if (name.Length == 0) return null;
 
         return new FrameSample(pid, name, qpc, between, gpuBusy);
     }

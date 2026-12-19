@@ -164,7 +164,7 @@ FoveaHUB/
 │   ├── Overlay/         # átlátszó ablak, kártya rajzolása, monitorok
 │   ├── Settings/        # beállítások, mezőkatalógus, előbeállítások, tálca
 │   ├── Logging/         # munkamenet-rögzítés CSV-be
-│   ├── Startup/         # ütemezett feladat
+│   ├── Startup/         # ütemezett feladat, újraindítás összeomlás után
 │   ├── Infrastructure/  # nyelv (Loc, Strings), adatköltöztetés, napló
 │   ├── UI/              # beállítások, munkamenetek, téma, logó
 │   └── tools/           # PresentMon.exe és licence

@@ -31,6 +31,7 @@ public sealed class PresentMonSource : IDisposable
     public void Start()
     {
         KillOrphans();
+        EtwSessions.StopLeftovers(SessionName); // a killed PresentMon leaves its session behind
         StartProcess();
     }
 
@@ -94,7 +95,7 @@ public sealed class PresentMonSource : IDisposable
 
     private void ReadLoop(Process p)
     {
-        var parser = new PresentMonCsvParser();
+        var parser = new PresentMonCsvParser(ProcessNames.Of);
         try
         {
             var stdout = p.StandardOutput;
@@ -173,6 +174,7 @@ public sealed class PresentMonSource : IDisposable
         lock (_gate) { p = _process; _process = null; }
         if (p is null) return;
         try { if (!p.HasExited) p.Kill(); } catch { /* already gone */ }
+        EtwSessions.Stop(SessionName); // Kill does not end the ETW session; a leftover would hold a provider slot
         p.Dispose();
     }
 }

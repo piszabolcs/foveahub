@@ -25,6 +25,51 @@ public class PresentMonCsvParserTests
     }
 
     [Fact]
+    public void Unknown_name_of_a_protected_game_is_resolved_by_pid()
+    {
+        // Easy Anti-Cheat games: PresentMon cannot read the name and writes <unknown>.
+        var unknown = Line.Replace("claude.exe,18796,", "<unknown>,9916,");
+        var p = new PresentMonCsvParser(pid => pid == 9916 ? "LOTF2-Win64-Shipping.exe" : null);
+        p.Parse(Header);
+        var s = p.Parse(unknown);
+        Assert.Equal("LOTF2-Win64-Shipping.exe", s?.ProcessName);
+        Assert.Equal(9916, s!.Value.ProcessId);
+
+        var old = new PresentMonCsvParser(); // no resolver: dropped as before
+        old.Parse(Header);
+        Assert.Null(old.Parse(unknown));
+    }
+
+    [Fact]
+    public void ProcessNames_resolves_this_process_and_not_a_dead_pid()
+    {
+        Assert.Equal(System.Diagnostics.Process.GetCurrentProcess().ProcessName + ".exe", ProcessNames.Of(Environment.ProcessId));
+        Assert.Null(ProcessNames.Of(int.MaxValue - 7));
+    }
+
+    [Fact]
+    public void Leftover_etw_sessions_are_ours_except_the_live_one()
+    {
+        // Real "logman query -ets" lines from the dev machine, where these leftovers stopped PresentMon receiving any frame.
+        const string output = """
+            Data Collector Set                      Type                          Status
+            -------------------------------------------------------------------------------
+            Eventlog-Security                       Trace                         Running
+            NVIDIA-NVTOPPS-NOCAT                    Trace                         Running
+            Steam Event Tracing                     Trace                         Running
+            GameOverlay                             Trace                         Running
+            GameOverlay.aa6fc273                    Trace                         Running
+            FoveaHUB.fdd3a030                       Trace                         Running
+            FoveaHUB                                Trace                         Running
+            FoveaHUB.ee375750                       Trace                         Running
+            FoveaHUBX                               Trace                         Running
+            The command completed successfully.
+            """;
+        Assert.Equal(["GameOverlay", "GameOverlay.aa6fc273", "FoveaHUB.fdd3a030", "FoveaHUB.ee375750"], EtwSessions.Leftovers(output.Replace("\n", "\r\n"), "FoveaHUB"));
+        Assert.Contains("FoveaHUB", EtwSessions.Leftovers(output, "FoveaHUB.fdd3a030"));
+    }
+
+    [Fact]
     public void Ignores_lines_before_header()
     {
         var p = new PresentMonCsvParser();
